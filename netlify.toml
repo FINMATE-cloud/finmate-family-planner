@@ -1,0 +1,15 @@
+# FINMATE – Netlify Deployment Configuration
+# Publish directory is strictly dist/ (generated via allowlist build script).
+# Proxy /api/* -> ${NETLIFY_API_ORIGIN}/api/:splat is generated into dist/_redirects during build.
+
+[build]
+  command = "node scripts/build-netlify.js"
+  publish = "dist"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Frame-Options = "DENY"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=()"

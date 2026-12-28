@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FINMATE Admin – License &amp; Family Management by @aleriska</title>
+  <link rel="icon" type="image/svg+xml" href="assets/logo-finmate.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/tokens.css" />
+  <link rel="stylesheet" href="css/base.css" />
+  <link rel="stylesheet" href="css/layout.css" />
+  <style>
+    .admin-table-wrap { width: 100%; overflow-x: auto; }
+    .admin-table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
+    .admin-table th {
+      text-align: left; font-size: var(--text-xs); text-transform: uppercase; letter-spacing: 0.05em;
+      color: var(--color-muted); padding: 10px 12px; border-bottom: 1px solid var(--color-border); white-space: nowrap;
+    }
+    .admin-table td {
+      padding: 12px; border-bottom: 1px solid var(--color-border); vertical-align: middle;
+    }
+    .admin-table tbody tr:hover td { background: var(--color-cream); }
+    .admin-code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: var(--text-xs); }
+  </style>
+</head>
+<body>
+  <div id="admin-app" class="app-root"></div>
+  <div id="modal-root" class="modal-root" aria-hidden="true"></div>
+  <div id="toast-root" class="toast-root" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="js/utils/calc.js"></script>
+  <script src="js/utils/helpers.js"></script>
+  <script src="js/components/ui.js"></script>
+  <script src="js/admin-app.js"></script>
+</body>
+</html>

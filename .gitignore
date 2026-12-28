@@ -1,0 +1,15 @@
+dist/
+node_modules/
+server/node_modules/
+.env
+.env.*
+!.env.example
+!server/.env.example
+server/.env
+.neon
+server/.neon
+*.log
+*.dump
+*.bak
+*.backup
+*backup*.json
