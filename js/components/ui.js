@@ -92,6 +92,29 @@
     `;
   }
 
+  function renderProgressRing(percent, size) {
+    const s = size || 84;
+    const clamped = Math.min(100, Math.max(0, Number(percent) || 0));
+    const r = 34;
+    const circ = 2 * Math.PI * r;
+    const offset = circ - (clamped / 100) * circ;
+    return `
+      <svg width="${s}" height="${s}" viewBox="0 0 84 84" aria-label="Progress ${clamped}%" style="flex-shrink:0; display:block;">
+        <defs>
+          <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#7A8466"/>
+            <stop offset="100%" stop-color="#B59461"/>
+          </linearGradient>
+        </defs>
+        <circle cx="42" cy="42" r="${r}" fill="none" stroke="#EAE2D4" stroke-width="7"/>
+        <circle cx="42" cy="42" r="${r}" fill="none" stroke="url(#ringGrad)" stroke-width="7" stroke-linecap="round"
+          stroke-dasharray="${circ.toFixed(1)}" stroke-dashoffset="${offset.toFixed(1)}"
+          transform="rotate(-90 42 42)" style="transition: stroke-dashoffset 450ms ease;"/>
+        <text x="42" y="45" text-anchor="middle" font-family="Playfair Display, Georgia, serif" font-size="16" font-weight="700" fill="#3B2F26">${clamped}%</text>
+      </svg>
+    `;
+  }
+
   function renderProgressBar(percent, large) {
     const clamped = Math.min(100, Math.max(0, Number(percent) || 0));
     return `
@@ -147,11 +170,22 @@
     root.classList.add('is-open');
     root.setAttribute('aria-hidden', 'false');
 
+    const onKeyDown = function (ev) {
+      if (ev.key === 'Escape') close();
+    };
+
     const close = function () {
       root.classList.remove('is-open');
       root.setAttribute('aria-hidden', 'true');
       root.innerHTML = '';
+      if (typeof document !== 'undefined') {
+        document.removeEventListener('keydown', onKeyDown);
+      }
     };
+
+    if (typeof document !== 'undefined') {
+      document.addEventListener('keydown', onKeyDown);
+    }
 
     root.onclick = function (ev) {
       if (ev.target === root || ev.target.closest('[data-modal-close]')) {
@@ -171,6 +205,7 @@
     icon,
     renderPageHeader,
     renderKpiCard,
+    renderProgressRing,
     renderProgressBar,
     renderEmptyState,
     renderPhasePlaceholder,

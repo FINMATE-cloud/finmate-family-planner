@@ -110,7 +110,11 @@
             <div style="margin-top: 10px;">${syncBadge}</div>
           </div>
 
-          <nav class="sidebar-nav">
+          <div class="sidebar-search-wrap">
+            <input type="search" class="sidebar-search-input" id="sidebar-menu-search" placeholder="Cari menu cepat... (mis. Goals, PDF)" aria-label="Cari menu navigasi" />
+          </div>
+
+          <nav class="sidebar-nav" id="sidebar-nav-list">
             ${renderSidebarNav(state.currentRoute)}
           </nav>
 
@@ -199,6 +203,17 @@
         Finmate.Store.flushCloudSync();
       });
     });
+
+    const menuSearch = rootEl.querySelector('#sidebar-menu-search');
+    if (menuSearch) {
+      menuSearch.addEventListener('input', function () {
+        const q = String(menuSearch.value || '').trim().toLowerCase();
+        rootEl.querySelectorAll('#sidebar-nav-list .nav-item').forEach(function (item) {
+          const txt = (item.textContent || '').toLowerCase();
+          item.style.display = !q || txt.includes(q) ? '' : 'none';
+        });
+      });
+    }
 
     const toggleBtn = rootEl.querySelector('[data-toggle-drawer]');
     if (toggleBtn) {

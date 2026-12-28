@@ -16,6 +16,7 @@ const ALLOWLIST_FILES = [
   'index.html',
   'admin.html',
   'assets/logo-finmate.svg',
+  'assets/cover-finmate.jpg',
   'css/tokens.css',
   'css/base.css',
   'css/layout.css',

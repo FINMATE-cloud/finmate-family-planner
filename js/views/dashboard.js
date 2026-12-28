@@ -122,20 +122,85 @@
             <span class="badge">Mulai: ${e(Finmate.Helpers.formatDateID(fi.planningStartDate))}</span>
           </div>
         </div>
-        <div style="min-width: 210px;">
-          <div class="text-xs text-muted fw-600" style="text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 6px;">
-            Progress Tabungan Total
-          </div>
-          <div style="display:flex; align-items: baseline; justify-content: space-between; margin-bottom: 6px;">
-            <span class="font-serif text-lg fw-700 text-brown">${summary.savingsProgress}%</span>
-            <span class="text-xs text-muted">${e(Calc.formatIDR(summary.totalSavings))}</span>
-          </div>
-          ${Finmate.UI.renderProgressBar(summary.savingsProgress, true)}
-          <div class="text-xs text-muted" style="margin-top: 6px;">
-            Sisa target: <strong>${e(Calc.formatIDR(summary.savingsRemaining))}</strong>
+        <div class="hero-ring-card">
+          ${Finmate.UI.renderProgressRing(summary.savingsProgress, 84)}
+          <div>
+            <div class="text-xs text-muted fw-600" style="text-transform: uppercase; letter-spacing: 0.06em;">
+              Progress Tabungan Total
+            </div>
+            <div class="font-serif text-lg fw-700 text-brown" style="margin-top: 2px;">
+              ${e(Calc.formatIDR(summary.totalSavings))}
+            </div>
+            <div class="text-xs text-muted" style="margin-top: 2px;">
+              Sisa: <strong>${e(Calc.formatIDR(summary.savingsRemaining))}</strong>
+            </div>
           </div>
         </div>
       </section>
+
+      <!-- Interactive Quick Action Dock -->
+      <section class="quick-action-dock" aria-label="Aksi cepat">
+        <button type="button" class="quick-action-tile" data-nav="quick-planning">
+          <span class="quick-action-icon">${Finmate.UI.icon('sparkles', 19)}</span>
+          <div>
+            <div class="text-sm fw-700 text-brown">Quick Planning</div>
+            <div class="text-xs text-muted">Mulai cepat 10 menit</div>
+          </div>
+        </button>
+        <button type="button" class="quick-action-tile" data-nav="family-goals">
+          <span class="quick-action-icon">${Finmate.UI.icon('target', 19)}</span>
+          <div>
+            <div class="text-sm fw-700 text-brown">Family Goals</div>
+            <div class="text-xs text-muted">Target 1, 3 &amp; 5 tahun</div>
+          </div>
+        </button>
+        <button type="button" class="quick-action-tile" data-nav="financial-planner">
+          <span class="quick-action-icon">${Finmate.UI.icon('wallet', 19)}</span>
+          <div>
+            <div class="text-sm fw-700 text-brown">Financial Planner</div>
+            <div class="text-xs text-muted">Dana darurat &amp; investasi</div>
+          </div>
+        </button>
+        <button type="button" class="quick-action-tile" data-nav="export-center">
+          <span class="quick-action-icon">${Finmate.UI.icon('download', 19)}</span>
+          <div>
+            <div class="text-sm fw-700 text-brown">Export PDF &amp; Excel</div>
+            <div class="text-xs text-muted">A4 printable &amp; 10 sheet</div>
+          </div>
+        </button>
+      </section>
+
+      <!-- Guided Family Setup Progress Strip -->
+      ${(function () {
+        const steps = [
+          { label: 'Profil & Visi Keluarga', done: Boolean(fi.vision && (fi.husband && fi.husband.name || fi.wife && fi.wife.name)), route: 'family-identity' },
+          { label: 'Quick Planning', done: Boolean(ws.quickPlanning && ws.quickPlanning.completedAt), route: 'quick-planning' },
+          { label: 'Family Goals', done: (ws.goals || []).length > 0, route: 'family-goals' },
+          { label: 'Financial Planner', done: Boolean(ws.financial && (ws.financial.items || []).length > 0), route: 'financial-planner' },
+          { label: 'Action Plan', done: (ws.actionPlans || []).length > 0, route: 'action-plan' }
+        ];
+        const doneCount = steps.filter(function (s) { return s.done; }).length;
+        const setupPct = Calc.calcProgress(doneCount, steps.length);
+        return `
+          <section class="onboarding-strip">
+            <div style="display:flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px;">
+              <div>
+                <div class="text-sm fw-700 text-brown">Panduan Kelengkapan Perencanaan Keluarga</div>
+                <div class="text-xs text-muted">Klik langkah mana saja untuk langsung mengisi — fleksibel, tidak wajib sekaligus.</div>
+              </div>
+              <span class="badge badge-olive">${doneCount}/${steps.length} Langkah (${setupPct}%)</span>
+            </div>
+            ${Finmate.UI.renderProgressBar(setupPct)}
+            <div class="onboarding-pills">
+              ${steps.map(function (st) {
+                return `<button type="button" class="onboarding-pill ${st.done ? 'is-done' : ''}" data-nav="${st.route}">
+                  <span>${st.done ? '✓' : '○'}</span><span>${e(st.label)}</span>
+                </button>`;
+              }).join('')}
+            </div>
+          </section>
+        `;
+      })()}
 
       <!-- KPI Summary Cards -->
       <section class="kpi-grid">
@@ -171,6 +236,49 @@
       <!-- Main Dashboard Columns -->
       <div class="dashboard-grid">
         <div class="stack-col">
+          <!-- Interactive Module Progress Breakdown -->
+          <section class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Ringkasan Progress Per Modul</h3>
+                <p class="card-subtitle">Klik modul untuk langsung melihat atau memperbarui rincian target.</p>
+              </div>
+            </div>
+            ${(function () {
+              const gCur = (ws.goals || []).reduce(function (s, x) { return s + Calc.parseIDR(x.currentAmount); }, 0);
+              const gTar = (ws.goals || []).reduce(function (s, x) { return s + Calc.parseIDR(x.targetAmount); }, 0);
+              const fItems = (ws.financial && ws.financial.items) || [];
+              const fCur = fItems.reduce(function (s, x) { return s + Calc.parseIDR(x.currentAmount); }, 0);
+              const fTar = fItems.reduce(function (s, x) { return s + Calc.parseIDR(x.targetAmount); }, 0);
+              const aCur = (ws.assets || []).reduce(function (s, x) { return s + Calc.calcAssetMetrics(x).currentSavings; }, 0);
+              const aTar = (ws.assets || []).reduce(function (s, x) { return s + Calc.calcAssetMetrics(x).upfrontNeeded; }, 0);
+              const eCur = (ws.educationFund || []).reduce(function (s, x) { return s + Calc.calcEducationMetrics(x).currentSavings; }, 0);
+              const eTar = (ws.educationFund || []).reduce(function (s, x) { return s + Calc.calcEducationMetrics(x).adjustedCost; }, 0);
+              const wCur = (ws.worshipTravel || []).reduce(function (s, x) { return s + Calc.parseIDR(x.currentSavings); }, 0);
+              const wTar = (ws.worshipTravel || []).reduce(function (s, x) { return s + Calc.parseIDR(x.estimatedCost); }, 0);
+
+              const rows = [
+                { route: 'family-goals', label: 'Family Goals', cur: gCur, tar: gTar },
+                { route: 'financial-planner', label: 'Financial Planner', cur: fCur, tar: fTar },
+                { route: 'house-vehicle', label: 'House & Vehicle (DP)', cur: aCur, tar: aTar },
+                { route: 'education-fund', label: 'Education Fund', cur: eCur, tar: eTar },
+                { route: 'worship-travel', label: 'Worship & Travel', cur: wCur, tar: wTar }
+              ];
+              return `<div class="list-stack">${rows.map(function (r) {
+                const pct = Calc.calcProgress(r.cur, r.tar);
+                return `
+                  <button type="button" class="module-bar-row" data-nav="${r.route}">
+                    <div style="display:flex; justify-content: space-between; align-items: center; gap: 8px;">
+                      <span class="text-sm fw-600 text-brown">${e(r.label)}</span>
+                      <span class="text-xs text-muted">${e(Calc.formatIDR(r.cur))} / <strong>${e(Calc.formatIDR(r.tar))}</strong> (${pct}%)</span>
+                    </div>
+                    ${Finmate.UI.renderProgressBar(pct)}
+                  </button>
+                `;
+              }).join('')}</div>`;
+            })()}
+          </section>
+
           <!-- Upcoming Deadlines -->
           <section class="card">
             <div class="card-header">

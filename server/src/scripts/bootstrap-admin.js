@@ -35,13 +35,18 @@ async function main() {
     await client.query('BEGIN');
     const passwordHash = await hashPassword(password);
 
-    const existing = await client.query('SELECT id FROM users WHERE email = $1 LIMIT 1', [email]);
+    const existing = await client.query('SELECT id, account_role FROM users WHERE email = $1 LIMIT 1', [email]);
     let adminId;
 
     if (existing.rows.length > 0) {
+      if (existing.rows[0].account_role !== 'admin') {
+        await client.query('ROLLBACK');
+        console.error('Error: Email tersebut sudah terdaftar sebagai pengguna biasa. Gunakan email admin baru agar akun pengguna tidak diubah.');
+        process.exit(1);
+      }
       const upd = await client.query(
         `UPDATE users
-         SET account_role = 'admin', password_hash = $2, display_name = $3, is_active = true, updated_at = NOW()
+         SET password_hash = $2, display_name = $3, is_active = true, updated_at = NOW()
          WHERE email = $1
          RETURNING id`,
         [email, passwordHash, displayName]

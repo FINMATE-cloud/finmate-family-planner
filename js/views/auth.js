@@ -38,38 +38,30 @@
     return `
       <div class="auth-page">
         <section class="auth-showcase">
-          <div>
-            <div class="brand-mark" style="margin-bottom: 2rem;">
-              ${Finmate.UI.renderLogo(50)}
-              <div>
-                <div class="brand-name" style="color: var(--color-cream); font-size: 1.4rem;">FINMATE</div>
-                <div class="brand-tagline" style="color: #E3D7C3; font-size: 0.78rem;">Family Goal Planner <span style="color: #D7B67E; font-weight: 600;">by @aleriska</span></div>
-              </div>
-            </div>
-
-            <h1>Plan Together.<br/>Grow Together.<br/>Build Your Future.</h1>
-            <p class="auth-showcase-sub">
-              Ruang perencanaan masa depan bersama bagi suami dan istri untuk menyusun visi keluarga, target finansial, pendidikan anak, aset, ibadah, hingga evaluasi berkala.
-            </p>
-
-            <div class="auth-feature-list">
-              <div class="auth-feature-item">
-                <span>•</span>
-                <span>Kolaborasi Suami &amp; Istri dalam satu Family Workspace dengan kode undangan aman.</span>
-              </div>
-              <div class="auth-feature-item">
-                <span>•</span>
-                <span>Mendukung Cloud Sync (Supabase + RLS) dan penyimpanan lokal offline-friendly.</span>
-              </div>
-              <div class="auth-feature-item">
-                <span>•</span>
-                <span>Ekspor PDF (Filled &amp; Blank A4), Excel 10 Sheet, serta Backup JSON.</span>
-              </div>
+          <div class="brand-mark">
+            ${Finmate.UI.renderLogo(46)}
+            <div>
+              <div class="brand-name" style="color: #FFFDF9; font-size: 1.32rem;">FINMATE</div>
+              <div class="brand-tagline" style="color: #EDE2D0; font-size: 0.76rem;">Family Goal Planner <span style="color: #E5C68E; font-weight: 600;">by @aleriska</span></div>
             </div>
           </div>
 
-          <div class="text-xs" style="color: #BFB3A2; margin-top: 2rem;">
-            Status Koneksi: ${useCloud ? 'Cloud Database (Supabase + RLS) Aktif' : 'Mode Lokal (Penyimpanan Perangkat)'}
+          <div class="auth-showcase-content">
+            <h1>Satu Arah.<br/>Satu Impian Keluarga.</h1>
+            <p class="auth-showcase-sub">
+              Rencanakan keuangan, aset, pendidikan anak, dan ibadah bersama pasangan dalam satu ruang yang tenang dan terarah.
+            </p>
+
+            <div class="auth-feature-pills">
+              <span class="auth-feature-pill">Kolaborasi Suami &amp; Istri</span>
+              <span class="auth-feature-pill">Cloud Sync Aman</span>
+              <span class="auth-feature-pill">PDF A4 &amp; Excel 10 Sheet</span>
+            </div>
+
+            <div class="auth-status-bar">
+              <span class="auth-status-dot"></span>
+              <span>${useCloud ? (isApiActive() ? 'FINMATE Cloud Aktif' : 'Cloud Sync Aktif') : 'Mode Lokal (Offline Ready)'}</span>
+            </div>
           </div>
         </section>
 
