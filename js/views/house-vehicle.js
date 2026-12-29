@@ -58,16 +58,21 @@
     const vehicleCount = assets.filter(function (a) { return a.type === 'vehicle'; }).length;
 
     return `
-      ${Finmate.UI.renderPageHeader(
-        'House & Vehicle Planner',
-        'Rencanakan kepemilikan rumah dan kendaraan dengan pemisahan jelas antara harga aset, DP, biaya tambahan, dan estimasi cicilan.',
-        `<button type="button" class="btn btn-primary" id="btn-add-house">
-           ${Finmate.UI.icon('plus', 15)} Tambah Rumah
-         </button>
-         <button type="button" class="btn btn-secondary" id="btn-add-vehicle">
-           ${Finmate.UI.icon('plus', 15)} Tambah Kendaraan
-         </button>`
-      )}
+      <section class="module-visual-banner banner-house">
+        <div>
+          <div class="module-visual-eyebrow">Aset &amp; Hunian Keluarga</div>
+          <h1 class="module-visual-title">House &amp; Vehicle Planner</h1>
+          <p class="module-visual-sub">Pisahkan harga aset, target DP, biaya tambahan, dan estimasi cicilan agar arus kas tetap tenang.</p>
+        </div>
+        <div style="display:flex; gap: 8px; flex-wrap: wrap;">
+          <button type="button" class="btn btn-secondary" id="btn-add-house" style="background: rgba(255,255,255,0.94);">
+            ${Finmate.UI.icon('plus', 15)} Tambah Rumah
+          </button>
+          <button type="button" class="btn btn-primary" id="btn-add-vehicle" style="border: 1px solid rgba(235,211,165,0.4);">
+            ${Finmate.UI.icon('plus', 15)} Tambah Kendaraan
+          </button>
+        </div>
+      </section>
 
       <section class="kpi-grid" style="margin-bottom: var(--space-6);">
         ${Finmate.UI.renderKpiCard({

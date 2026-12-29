@@ -61,13 +61,16 @@
     const overallProgress = Calc.calcProgress(totalSavings, totalTarget);
 
     return `
-      ${Finmate.UI.renderPageHeader(
-        'Children Education Fund',
-        'Rencanakan dana pendidikan setiap anak dari TK hingga Perguruan Tinggi dengan proyeksi inflasi opsional.',
-        `<button type="button" class="btn btn-primary" id="btn-add-edu">
-           ${Finmate.UI.icon('plus', 15)} Tambah Dana Pendidikan
-         </button>`
-      )}
+      <section class="module-visual-banner banner-education">
+        <div>
+          <div class="module-visual-eyebrow">Masa Depan Buah Hati</div>
+          <h1 class="module-visual-title">Children Education Fund</h1>
+          <p class="module-visual-sub">Rencanakan biaya pendidikan setiap anak dari TK hingga Perguruan Tinggi dengan proyeksi inflasi opsional.</p>
+        </div>
+        <button type="button" class="btn btn-secondary" id="btn-add-edu" style="background: rgba(255,255,255,0.94);">
+          ${Finmate.UI.icon('plus', 15)} Tambah Dana Pendidikan
+        </button>
+      </section>
 
       <section class="kpi-grid" style="margin-bottom: var(--space-6);">
         ${Finmate.UI.renderKpiCard({

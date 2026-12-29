@@ -68,13 +68,16 @@
     const overallProgress = Calc.calcProgress(totalSavings, totalCost);
 
     return `
-      ${Finmate.UI.renderPageHeader(
-        'Worship & Travel',
-        'Rencanakan perjalanan ibadah, sedekah, liburan, dan momen quality time bermakna bersama keluarga.',
-        `<button type="button" class="btn btn-primary" id="btn-add-wt">
-           ${Finmate.UI.icon('plus', 15)} Tambah Rencana
-         </button>`
-      )}
+      <section class="module-visual-banner banner-worship">
+        <div>
+          <div class="module-visual-eyebrow">Perjalanan &amp; Kebersamaan</div>
+          <h1 class="module-visual-title">Worship &amp; Travel</h1>
+          <p class="module-visual-sub">Susun rencana Umrah, Haji, sedekah, liburan, dan quality time bermakna bersama keluarga.</p>
+        </div>
+        <button type="button" class="btn btn-secondary" id="btn-add-wt" style="background: rgba(255,255,255,0.94);">
+          ${Finmate.UI.icon('plus', 15)} Tambah Rencana
+        </button>
+      </section>
 
       <section class="kpi-grid" style="margin-bottom: var(--space-6);">
         ${Finmate.UI.renderKpiCard({
