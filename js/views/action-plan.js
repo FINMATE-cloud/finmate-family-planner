@@ -136,35 +136,36 @@
         ${tasks.map(function (t) {
           const st = getStatusMeta(t.status);
           const goalTitle = getGoalTitle(goals, t.goalId);
+          const badgeTone = t.status === 'completed'
+            ? 'badge-success'
+            : (t.status === 'in_progress' ? 'badge-terracotta' : (t.status === 'postponed' ? 'badge-warning' : 'badge-blue'));
           return `
-            <article class="card" style="padding: var(--space-4) var(--space-5);">
-              <div style="display:flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap;">
-                <div style="flex:1; min-width: 220px;">
-                  <div style="display:flex; gap: 6px; flex-wrap: wrap; margin-bottom: 6px;">
-                    <span class="badge ${st.badge}">${e(st.label)}</span>
-                    <span class="badge badge-olive">${e(t.responsible || 'Bersama')}</span>
-                    ${goalTitle ? `<span class="badge">Goal: ${e(goalTitle)}</span>` : ''}
-                  </div>
-                  <h3 style="font-size: var(--text-lg); ${t.status === 'completed' ? 'text-decoration: line-through; opacity: 0.75;' : ''}">
-                    ${e(t.task)}
-                  </h3>
-                  ${t.description ? `<p class="text-sm text-muted" style="margin-top: 4px;">${e(t.description)}</p>` : ''}
-                  <div class="text-xs text-muted" style="margin-top: 8px; display:flex; gap: 12px; flex-wrap: wrap;">
-                    <span>Mulai: <strong>${e(t.startDate ? Finmate.Helpers.formatDateID(t.startDate) : '—')}</strong></span>
-                    <span>Deadline: <strong>${e(t.deadline ? Finmate.Helpers.formatDateID(t.deadline) : '—')}</strong></span>
-                  </div>
-                  ${t.notes ? `<div class="text-xs text-muted" style="margin-top: 6px; font-style: italic;">Catatan: ${e(t.notes)}</div>` : ''}
+            <article class="action-check-row status-${e(t.status || 'not_started')}">
+              <div style="flex:1; min-width: 220px;">
+                <div style="display:flex; gap: 6px; flex-wrap: wrap; margin-bottom: 6px;">
+                  <span class="badge ${badgeTone}">${e(st.label)}</span>
+                  <span class="badge badge-olive">${e(t.responsible || 'Bersama')}</span>
+                  ${goalTitle ? `<span class="badge">Goal: ${e(goalTitle)}</span>` : ''}
                 </div>
+                <h3 style="font-size: var(--text-lg); ${t.status === 'completed' ? 'text-decoration: line-through; opacity: 0.72;' : ''}">
+                  ${e(t.task)}
+                </h3>
+                ${t.description ? `<p class="text-sm text-muted" style="margin-top: 4px;">${e(t.description)}</p>` : ''}
+                <div class="text-xs text-muted" style="margin-top: 8px; display:flex; gap: 12px; flex-wrap: wrap;">
+                  <span>Mulai: <strong>${e(t.startDate ? Finmate.Helpers.formatDateID(t.startDate) : '—')}</strong></span>
+                  <span>Deadline: <strong>${e(t.deadline ? Finmate.Helpers.formatDateID(t.deadline) : '—')}</strong></span>
+                </div>
+                ${t.notes ? `<div class="text-xs text-muted" style="margin-top: 6px; font-style: italic;">Catatan: ${e(t.notes)}</div>` : ''}
+              </div>
 
-                <div style="display:flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                  <select class="form-control" data-quick-status="${e(t.id)}" aria-label="Ubah status" style="width:auto; padding: 0.4rem 0.6rem; font-size: var(--text-xs);">
-                    ${STATUSES.map(function (s) {
-                      return `<option value="${s.id}" ${t.status === s.id ? 'selected' : ''}>${e(s.label)}</option>`;
-                    }).join('')}
-                  </select>
-                  <button type="button" class="btn btn-secondary btn-sm" data-edit-task="${e(t.id)}">Edit</button>
-                  <button type="button" class="btn btn-danger btn-sm" data-delete-task="${e(t.id)}">Hapus</button>
-                </div>
+              <div style="display:flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                <select class="form-control" data-quick-status="${e(t.id)}" aria-label="Ubah status" style="width:auto; padding: 0.4rem 0.65rem; font-size: var(--text-xs);">
+                  ${STATUSES.map(function (s) {
+                    return `<option value="${s.id}" ${t.status === s.id ? 'selected' : ''}>${e(s.label)}</option>`;
+                  }).join('')}
+                </select>
+                <button type="button" class="btn btn-secondary btn-sm" data-edit-task="${e(t.id)}">Edit</button>
+                <button type="button" class="btn btn-danger btn-sm" data-delete-task="${e(t.id)}">Hapus</button>
               </div>
             </article>
           `;

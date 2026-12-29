@@ -104,10 +104,10 @@
          </button>`
       )}
 
-      <!-- Family Profile Banner -->
+      <!-- Dark Olive Premium Hero Banner -->
       <section class="hero-family-card">
         <div class="hero-family-info">
-          <div class="hero-family-eyebrow">Profil Keluarga · Kode ${e(ws.familyCode || '—')}</div>
+          <div class="hero-family-eyebrow">Family Workspace · Kode ${e(ws.familyCode || '—')}</div>
           <h2 class="hero-family-title">${e(fi.familyName || 'Keluarga Kami')}</h2>
           <p class="hero-family-vision">
             ${
@@ -117,52 +117,52 @@
             }
           </p>
           <div class="hero-family-meta">
-            <span class="badge">${e(coupleNames || 'Suami & Istri belum diisi')}</span>
-            <span class="badge badge-olive">${childrenCount} Anak</span>
-            <span class="badge">Mulai: ${e(Finmate.Helpers.formatDateID(fi.planningStartDate))}</span>
+            <span class="hero-meta-pill">${e(coupleNames || 'Suami & Istri belum diisi')}</span>
+            <span class="hero-meta-pill">${childrenCount} Anak</span>
+            <span class="hero-meta-pill">Mulai ${e(Finmate.Helpers.formatDateID(fi.planningStartDate))}</span>
           </div>
         </div>
         <div class="hero-ring-card">
-          ${Finmate.UI.renderProgressRing(summary.savingsProgress, 84)}
+          ${Finmate.UI.renderProgressRing(summary.savingsProgress, 96, true)}
           <div>
-            <div class="text-xs text-muted fw-600" style="text-transform: uppercase; letter-spacing: 0.06em;">
-              Progress Tabungan Total
+            <div class="text-xs fw-600" style="text-transform: uppercase; letter-spacing: 0.08em; color: #DFC38D;">
+              Total Tabungan Keluarga
             </div>
-            <div class="font-serif text-lg fw-700 text-brown" style="margin-top: 2px;">
+            <div class="hero-savings-num" style="margin-top: 4px;">
               ${e(Calc.formatIDR(summary.totalSavings))}
             </div>
-            <div class="text-xs text-muted" style="margin-top: 2px;">
-              Sisa: <strong>${e(Calc.formatIDR(summary.savingsRemaining))}</strong>
+            <div class="text-xs" style="margin-top: 4px; color: rgba(247,246,241,0.8);">
+              Sisa target: <strong style="color:#FFFFFF;">${e(Calc.formatIDR(summary.savingsRemaining))}</strong>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- Interactive Quick Action Dock -->
+      <!-- Distinct Tinted Quick Action Dock -->
       <section class="quick-action-dock" aria-label="Aksi cepat">
-        <button type="button" class="quick-action-tile" data-nav="quick-planning">
+        <button type="button" class="quick-action-tile qa-olive" data-nav="quick-planning">
           <span class="quick-action-icon">${Finmate.UI.icon('sparkles', 19)}</span>
           <div>
             <div class="text-sm fw-700 text-brown">Quick Planning</div>
             <div class="text-xs text-muted">Mulai cepat 10 menit</div>
           </div>
         </button>
-        <button type="button" class="quick-action-tile" data-nav="family-goals">
-          <span class="quick-action-icon">${Finmate.UI.icon('target', 19)}</span>
+        <button type="button" class="quick-action-tile qa-terracotta" data-nav="family-goals">
+          <span class="quick-action-icon" style="color: var(--color-terracotta-dark);">${Finmate.UI.icon('target', 19)}</span>
           <div>
             <div class="text-sm fw-700 text-brown">Family Goals</div>
             <div class="text-xs text-muted">Target 1, 3 &amp; 5 tahun</div>
           </div>
         </button>
-        <button type="button" class="quick-action-tile" data-nav="financial-planner">
-          <span class="quick-action-icon">${Finmate.UI.icon('wallet', 19)}</span>
+        <button type="button" class="quick-action-tile qa-blue" data-nav="financial-planner">
+          <span class="quick-action-icon" style="color: var(--color-blue);">${Finmate.UI.icon('wallet', 19)}</span>
           <div>
             <div class="text-sm fw-700 text-brown">Financial Planner</div>
             <div class="text-xs text-muted">Dana darurat &amp; investasi</div>
           </div>
         </button>
-        <button type="button" class="quick-action-tile" data-nav="export-center">
-          <span class="quick-action-icon">${Finmate.UI.icon('download', 19)}</span>
+        <button type="button" class="quick-action-tile qa-gold" data-nav="export-center">
+          <span class="quick-action-icon" style="color: var(--color-gold-dark);">${Finmate.UI.icon('download', 19)}</span>
           <div>
             <div class="text-sm fw-700 text-brown">Export PDF &amp; Excel</div>
             <div class="text-xs text-muted">A4 printable &amp; 10 sheet</div>
@@ -202,34 +202,38 @@
         `;
       })()}
 
-      <!-- KPI Summary Cards -->
-      <section class="kpi-grid">
+      <!-- KPI Summary Cards with Distinct Identities -->
+      <section class="kpi-grid-featured">
         ${Finmate.UI.renderKpiCard({
           label: 'Total Goals',
           value: String(summary.totalGoals),
           meta: `${summary.completedGoals} selesai · ${summary.inProgressGoals} berjalan`,
-          icon: 'target'
+          icon: 'target',
+          tone: 'olive'
         })}
         ${Finmate.UI.renderKpiCard({
           label: 'Completed Goals',
           value: String(summary.completedGoals),
           meta: summary.totalGoals > 0
-            ? `${Calc.calcProgress(summary.completedGoals, summary.totalGoals)}% dari seluruh goal`
+            ? `${Calc.calcProgress(summary.completedGoals, summary.totalGoals)}% tercapai`
             : 'Belum ada goal tercatat',
-          icon: 'check'
+          icon: 'check',
+          tone: 'green'
         })}
         ${Finmate.UI.renderKpiCard({
           label: 'In-Progress Goals',
           value: String(summary.inProgressGoals),
-          meta: 'Sedang diperjuangkan bersama',
-          icon: 'sparkles'
+          meta: 'Sedang diperjuangkan',
+          icon: 'sparkles',
+          tone: 'terracotta'
         })}
         ${Finmate.UI.renderKpiCard({
           label: 'Financial Target',
           value: Calc.formatIDR(summary.financialTarget),
-          meta: `Terkumpul ${Calc.formatIDR(summary.totalSavings)}`,
+          meta: `Terkumpul ${Calc.formatIDR(summary.totalSavings)} (${summary.savingsProgress}%)`,
           progress: summary.savingsProgress,
-          icon: 'wallet'
+          icon: 'wallet',
+          tone: 'gold'
         })}
       </section>
 
@@ -291,20 +295,24 @@
 
             ${
               deadlines.length > 0
-                ? `<div class="list-stack">
+                ? `<div class="timeline-list">
                     ${deadlines
                       .map(function (d) {
+                        const nodeCls = d.progress >= 100 ? 'is-done' : (d.progress === null ? 'is-idle' : '');
                         return `
-                          <div class="list-row">
-                            <div>
-                              <div class="list-row-title">${e(d.title)}</div>
-                              <div class="list-row-sub">${e(d.category)} · Tenggat ${e(Finmate.Helpers.formatDateID(d.deadline))}</div>
+                          <div class="timeline-item">
+                            <span class="timeline-node ${nodeCls}"></span>
+                            <div style="display:flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap;">
+                              <div>
+                                <div class="list-row-title">${e(d.title)}</div>
+                                <div class="list-row-sub">${e(d.category)} · Tenggat ${e(Finmate.Helpers.formatDateID(d.deadline))}</div>
+                              </div>
+                              ${
+                                d.progress !== null
+                                  ? `<span class="badge badge-terracotta">${d.progress}%</span>`
+                                  : `<span class="badge badge-blue">Aktif</span>`
+                              }
                             </div>
-                            ${
-                              d.progress !== null
-                                ? `<span class="badge badge-olive">${d.progress}%</span>`
-                                : `<span class="badge">Aktif</span>`
-                            }
                           </div>
                         `;
                       })

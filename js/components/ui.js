@@ -79,11 +79,12 @@
   }
 
   function renderKpiCard(opts) {
+    const toneClass = opts.tone ? ' tone-' + e(opts.tone) : '';
     return `
-      <div class="kpi-card">
+      <div class="kpi-card${toneClass}">
         <div class="kpi-top">
           <span class="kpi-label">${e(opts.label)}</span>
-          <span class="kpi-icon">${icon(opts.icon || 'target', 17)}</span>
+          <span class="kpi-icon">${icon(opts.icon || 'target', 18)}</span>
         </div>
         <div class="kpi-value">${e(opts.value)}</div>
         ${opts.meta ? `<div class="kpi-meta">${e(opts.meta)}</div>` : ''}
@@ -92,25 +93,27 @@
     `;
   }
 
-  function renderProgressRing(percent, size) {
-    const s = size || 84;
+  function renderProgressRing(percent, size, darkSurface) {
+    const s = size || 88;
     const clamped = Math.min(100, Math.max(0, Number(percent) || 0));
     const r = 34;
     const circ = 2 * Math.PI * r;
     const offset = circ - (clamped / 100) * circ;
+    const trackColor = darkSurface ? 'rgba(255,255,255,0.18)' : '#EAE2D4';
+    const textColor = darkSurface ? '#FFFFFF' : '#32392F';
     return `
       <svg width="${s}" height="${s}" viewBox="0 0 84 84" aria-label="Progress ${clamped}%" style="flex-shrink:0; display:block;">
         <defs>
           <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stop-color="#7A8466"/>
-            <stop offset="100%" stop-color="#B59461"/>
+            <stop offset="0%" stop-color="#D7BC82"/>
+            <stop offset="100%" stop-color="#9EB58E"/>
           </linearGradient>
         </defs>
-        <circle cx="42" cy="42" r="${r}" fill="none" stroke="#EAE2D4" stroke-width="7"/>
+        <circle cx="42" cy="42" r="${r}" fill="none" stroke="${trackColor}" stroke-width="7"/>
         <circle cx="42" cy="42" r="${r}" fill="none" stroke="url(#ringGrad)" stroke-width="7" stroke-linecap="round"
           stroke-dasharray="${circ.toFixed(1)}" stroke-dashoffset="${offset.toFixed(1)}"
           transform="rotate(-90 42 42)" style="transition: stroke-dashoffset 450ms ease;"/>
-        <text x="42" y="45" text-anchor="middle" font-family="Playfair Display, Georgia, serif" font-size="16" font-weight="700" fill="#3B2F26">${clamped}%</text>
+        <text x="42" y="46" text-anchor="middle" font-family="Lora, Georgia, serif" font-size="16" font-weight="700" fill="${textColor}">${clamped}%</text>
       </svg>
     `;
   }

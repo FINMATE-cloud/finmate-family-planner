@@ -23,12 +23,23 @@
 
   const PRIORITIES = ['Tinggi', 'Sedang', 'Rendah'];
 
+  const CATEGORY_IMAGES = {
+    'Rumah Impian': 'assets/visual-home-asset.jpg',
+    'Kendaraan Impian': 'assets/vision-vehicle.jpg',
+    'Kebebasan Finansial': 'assets/vision-freedom.jpg',
+    'Pendidikan Anak': 'assets/visual-education.jpg',
+    'Kesehatan': 'assets/vision-health.jpg',
+    'Ibadah': 'assets/visual-worship-travel.jpg',
+    'Liburan': 'assets/visual-worship-travel.jpg',
+    'Gaya Hidup Keluarga': 'assets/visual-family-hero.jpg'
+  };
+
   let activeCategory = 'Semua';
 
   function priorityBadgeClass(priority) {
-    if (priority === 'Tinggi') return 'badge-danger';
+    if (priority === 'Tinggi') return 'badge-terracotta';
     if (priority === 'Sedang') return 'badge-warning';
-    return 'badge-olive';
+    return 'badge-blue';
   }
 
   function compressImageFile(file, callback) {
@@ -74,30 +85,34 @@
          </button>`
       )}
 
-      <section class="kpi-grid" style="margin-bottom: var(--space-6);">
+      <section class="kpi-grid-featured" style="margin-bottom: var(--space-6);">
         ${Finmate.UI.renderKpiCard({
           label: 'Total Impian',
           value: String(list.length),
           meta: `${usedCategories} dari ${CATEGORIES.length} kategori terisi`,
-          icon: 'sparkles'
-        })}
-        ${Finmate.UI.renderKpiCard({
-          label: 'Total Estimasi Biaya',
-          value: Calc.formatIDR(totalCost),
-          meta: 'Akumulasi seluruh impian',
-          icon: 'wallet'
+          icon: 'sparkles',
+          tone: 'olive'
         })}
         ${Finmate.UI.renderKpiCard({
           label: 'Prioritas Tinggi',
           value: String(highCount),
           meta: 'Fokus utama keluarga',
-          icon: 'target'
+          icon: 'target',
+          tone: 'terracotta'
         })}
         ${Finmate.UI.renderKpiCard({
           label: 'Ditampilkan',
           value: String(filtered.length),
           meta: activeCategory === 'Semua' ? 'Semua kategori' : `Kategori: ${activeCategory}`,
-          icon: 'compass'
+          icon: 'compass',
+          tone: 'blue'
+        })}
+        ${Finmate.UI.renderKpiCard({
+          label: 'Total Estimasi Biaya',
+          value: Calc.formatIDR(totalCost),
+          meta: 'Akumulasi seluruh impian',
+          icon: 'wallet',
+          tone: 'gold'
         })}
       </section>
 
@@ -116,42 +131,37 @@
 
       ${
         filtered.length > 0
-          ? `<div class="vision-grid">
+          ? `<div class="vision-bento-grid">
               ${filtered
-                .map(function (item) {
+                .map(function (item, idx) {
+                  const isFeatured = idx === 0 && filtered.length >= 2 && activeCategory === 'Semua';
+                  const imgSrc = item.image || CATEGORY_IMAGES[item.category] || 'assets/visual-family-hero.jpg';
                   return `
-                    <article class="vision-card">
+                    <article class="vision-card ${isFeatured ? 'is-featured' : ''}">
                       <div class="vision-thumb">
-                        ${
-                          item.image
-                            ? `<img src="${e(item.image)}" alt="${e(item.title)}" loading="lazy" />`
-                            : `<div style="text-align:center; padding: 1rem;">
-                                 ${Finmate.UI.icon('sparkles', 28)}
-                                 <div class="text-xs" style="margin-top: 6px;">${e(item.category)}</div>
-                               </div>`
-                        }
-                        <span class="badge vision-thumb-badge" style="background: rgba(255,255,255,0.92);">
+                        <img src="${e(imgSrc)}" alt="${e(item.title)}" loading="lazy" />
+                        <span class="badge vision-thumb-badge" style="background: rgba(255,255,255,0.94); color: #32392F; z-index: 3;">
                           ${e(item.category)}
                         </span>
                       </div>
                       <div class="vision-body">
                         <div class="vision-meta-row">
                           <span class="badge ${priorityBadgeClass(item.priority)}">Prioritas ${e(item.priority || 'Sedang')}</span>
-                          <span class="text-xs text-muted fw-600">Target ${e(item.targetYear || '—')}</span>
+                          <span class="badge" style="${isFeatured ? 'background: rgba(255,255,255,0.2); color: #FFFFFF;' : 'background: var(--color-beige-soft); color: var(--color-brown);'}">Target ${e(item.targetYear || '—')}</span>
                         </div>
-                        <h3 style="font-size: var(--text-lg);">${e(item.title)}</h3>
-                        <p class="text-sm text-muted" style="flex:1;">
+                        <h3 style="font-size: ${isFeatured ? '1.65rem' : 'var(--text-lg)'};">${e(item.title)}</h3>
+                        <p class="text-sm vision-desc ${isFeatured ? '' : 'text-muted'}" style="flex:1;">
                           ${e(item.description || 'Belum ada deskripsi impian.')}
                         </p>
-                        <div class="card-subtle" style="padding: var(--space-3);">
-                          <div class="metric-cell-label">Estimasi Biaya</div>
-                          <div class="metric-cell-value">${e(Calc.formatIDR(item.estimatedCost))}</div>
+                        <div class="vision-cost-box">
+                          <span class="metric-cell-label">Estimasi Biaya</span>
+                          <span class="metric-cell-value">${e(Calc.formatIDR(item.estimatedCost))}</span>
                         </div>
                         <div class="vision-footer">
-                          <button type="button" class="btn btn-secondary btn-sm" data-edit-vision="${e(item.id)}">
+                          <button type="button" class="btn ${isFeatured ? 'btn-secondary' : 'btn-secondary'} btn-sm" data-edit-vision="${e(item.id)}" style="${isFeatured ? 'background: rgba(255,255,255,0.92);' : ''}">
                             ${Finmate.UI.icon('edit', 14)} Edit
                           </button>
-                          <button type="button" class="btn btn-danger btn-sm" data-delete-vision="${e(item.id)}">
+                          <button type="button" class="btn btn-danger btn-sm" data-delete-vision="${e(item.id)}" style="${isFeatured ? 'background: rgba(179,86,72,0.88); color:#FFFFFF;' : ''}">
                             ${Finmate.UI.icon('trash', 14)} Hapus
                           </button>
                         </div>
