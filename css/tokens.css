@@ -78,6 +78,20 @@
   --color-input-bg: #FFFFFF;
   --color-placeholder: #7D857F;
 
+  /* Theme-Safe Component Accents */
+  --color-olive-hover: #D6E0CA;
+  --color-danger-border: #EBC8C5;
+  --color-danger-hover: #F4D8D5;
+  --color-notice-olive-border: #D2DEC8;
+  --color-notice-olive-text: #344437;
+  --color-notice-warn-border: #EBD8B3;
+  --color-notice-warn-text: #6B4D18;
+  --color-income-bg: linear-gradient(135deg, #FFFFFF 0%, #F4EFE6 100%);
+  --color-action-progress-bg: linear-gradient(90deg, #FDF8F5 0%, #FFFFFF 28%);
+  --color-action-done-bg: linear-gradient(90deg, #F3F8F4 0%, #FFFFFF 28%);
+  --color-action-paused-bg: linear-gradient(90deg, #FCF8EF 0%, #FFFFFF 28%);
+  --color-sidebar-btn-hover: #DFDBD1;
+
   /* Unified Typography System – Inter */
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-serif: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -193,7 +207,21 @@
 
   --color-chrome-bg: rgba(23, 29, 25, 0.94);
   --color-input-bg: #1B231E;
-  --color-placeholder: #7D897E;
+  --color-placeholder: #8C988D;
+
+  /* Dark-Mode High-Contrast Component Accents */
+  --color-olive-hover: rgba(167, 182, 154, 0.26);
+  --color-danger-border: rgba(229, 155, 146, 0.4);
+  --color-danger-hover: rgba(229, 155, 146, 0.24);
+  --color-notice-olive-border: rgba(167, 182, 154, 0.35);
+  --color-notice-olive-text: #E6EDE1;
+  --color-notice-warn-border: rgba(226, 200, 148, 0.38);
+  --color-notice-warn-text: #F2DFB6;
+  --color-income-bg: linear-gradient(135deg, #222B25 0%, #2A352E 100%);
+  --color-action-progress-bg: linear-gradient(90deg, rgba(217, 155, 132, 0.14) 0%, #222B25 28%);
+  --color-action-done-bg: linear-gradient(90deg, rgba(150, 196, 157, 0.14) 0%, #222B25 28%);
+  --color-action-paused-bg: linear-gradient(90deg, rgba(226, 200, 148, 0.14) 0%, #222B25 28%);
+  --color-sidebar-btn-hover: #38463C;
 
   --shadow-xs: 0 1px 3px rgba(0, 0, 0, 0.25);
   --shadow-sm: 0 4px 14px rgba(0, 0, 0, 0.32);
@@ -269,4 +297,18 @@
   --color-chrome-bg: rgba(251, 248, 241, 0.94);
   --color-input-bg: #FFFFFF;
   --color-placeholder: #8C8272;
+
+  /* Warm-Mode Component Accents */
+  --color-olive-hover: #DFD5C3;
+  --color-danger-border: #E2C4BE;
+  --color-danger-hover: #EAD0CA;
+  --color-notice-olive-border: #D9CEBA;
+  --color-notice-olive-text: #463E31;
+  --color-notice-warn-border: #E5D4B3;
+  --color-notice-warn-text: #654B1D;
+  --color-income-bg: linear-gradient(135deg, #FBF8F1 0%, #EFE8D9 100%);
+  --color-action-progress-bg: linear-gradient(90deg, #F5EAE3 0%, #FBF8F1 28%);
+  --color-action-done-bg: linear-gradient(90deg, #ECEFE8 0%, #FBF8F1 28%);
+  --color-action-paused-bg: linear-gradient(90deg, #F4ECDC 0%, #FBF8F1 28%);
+  --color-sidebar-btn-hover: #D6CCBA;
 }

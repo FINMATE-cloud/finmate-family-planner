@@ -175,7 +175,7 @@ img {
   font-weight: 600;
 }
 .btn-olive:hover:not(:disabled) {
-  background: #D6E0CA;
+  background: var(--color-olive-hover);
 }
 
 .btn-secondary {
@@ -198,10 +198,10 @@ img {
 .btn-danger {
   background: var(--color-danger-bg);
   color: var(--color-danger);
-  border-color: #EBC8C5;
+  border-color: var(--color-danger-border);
 }
 .btn-danger:hover:not(:disabled) {
-  background: #F4D8D5;
+  background: var(--color-danger-hover);
 }
 
 .btn-sm {
@@ -532,14 +532,14 @@ textarea.form-control {
 
 .notice-olive {
   background: var(--color-olive-soft);
-  border-color: #D2DEC8;
-  color: #44513B;
+  border-color: var(--color-notice-olive-border);
+  color: var(--color-notice-olive-text);
 }
 
 .notice-warning {
   background: var(--color-warning-bg);
-  border-color: #EBD8B3;
-  color: #745324;
+  border-color: var(--color-notice-warn-border);
+  color: var(--color-notice-warn-text);
 }
 
 /* Modal */

@@ -218,7 +218,7 @@
 }
 
 .sidebar-footer .btn-secondary:hover:not(:disabled) {
-  background: #DFDBD1;
+  background: var(--color-sidebar-btn-hover);
 }
 
 .sidebar-footer .btn-ghost {
@@ -1054,7 +1054,7 @@
 }
 
 .income-banner {
-  background: linear-gradient(135deg, #FFFFFF 0%, #F4EFE6 100%);
+  background: var(--color-income-bg);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   padding: var(--space-5);
@@ -1444,18 +1444,18 @@
 
 .action-check-row.status-in_progress {
   border-left-color: var(--color-terracotta);
-  background: linear-gradient(90deg, #FDF8F5 0%, #FFFFFF 28%);
+  background: var(--color-action-progress-bg);
 }
 
 .action-check-row.status-completed {
   border-left-color: var(--color-green);
-  background: linear-gradient(90deg, #F3F8F4 0%, #FFFFFF 28%);
-  opacity: 0.9;
+  background: var(--color-action-done-bg);
+  opacity: 0.95;
 }
 
 .action-check-row.status-postponed {
   border-left-color: var(--color-gold);
-  background: linear-gradient(90deg, #FCF8EF 0%, #FFFFFF 28%);
+  background: var(--color-action-paused-bg);
 }
 
 @media (max-width: 1100px) {

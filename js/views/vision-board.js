@@ -158,7 +158,7 @@
                           <span class="metric-cell-value">${e(Calc.formatIDR(item.estimatedCost))}</span>
                         </div>
                         <div class="vision-footer">
-                          <button type="button" class="btn ${isFeatured ? 'btn-secondary' : 'btn-secondary'} btn-sm" data-edit-vision="${e(item.id)}" style="${isFeatured ? 'background: rgba(255,255,255,0.92);' : ''}">
+                          <button type="button" class="btn btn-secondary btn-sm" data-edit-vision="${e(item.id)}" style="${isFeatured ? 'background: rgba(255,255,255,0.94); color: #29332D;' : ''}">
                             ${Finmate.UI.icon('edit', 14)} Edit
                           </button>
                           <button type="button" class="btn btn-danger btn-sm" data-delete-vision="${e(item.id)}" style="${isFeatured ? 'background: rgba(179,86,72,0.88); color:#FFFFFF;' : ''}">

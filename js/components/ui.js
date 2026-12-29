@@ -160,8 +160,8 @@
     const r = 34;
     const circ = 2 * Math.PI * r;
     const offset = circ - (clamped / 100) * circ;
-    const trackColor = darkSurface ? 'rgba(255,255,255,0.18)' : '#EAE2D4';
-    const textColor = darkSurface ? '#FFFFFF' : '#32392F';
+    const trackColor = darkSurface ? 'rgba(255,255,255,0.18)' : 'var(--color-border-strong)';
+    const textColor = darkSurface ? '#FFFFFF' : 'var(--color-brown)';
     return `
       <svg width="${s}" height="${s}" viewBox="0 0 84 84" aria-label="Progress ${clamped}%" style="flex-shrink:0; display:block;">
         <defs>
