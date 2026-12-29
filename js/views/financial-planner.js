@@ -56,7 +56,7 @@
       <!-- Monthly Family Income Target Banner -->
       <form id="income-target-form" class="income-banner" novalidate>
         <div style="flex:1; min-width: 220px;">
-          <div class="hero-family-eyebrow">Target Penghasilan Keluarga / Bulan</div>
+          <div class="income-banner-eyebrow">Target Penghasilan Keluarga / Bulan</div>
           <div class="font-serif text-xl fw-700 text-brown" style="margin-top: 2px;">
             ${e(Calc.formatIDR(incomeTarget))}
           </div>

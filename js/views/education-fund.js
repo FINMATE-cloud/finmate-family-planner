@@ -67,7 +67,7 @@
           <h1 class="module-visual-title">Children Education Fund</h1>
           <p class="module-visual-sub">Rencanakan biaya pendidikan setiap anak dari TK hingga Perguruan Tinggi dengan proyeksi inflasi opsional.</p>
         </div>
-        <button type="button" class="btn btn-secondary" id="btn-add-edu" style="background: rgba(255,255,255,0.94);">
+        <button type="button" class="btn btn-on-banner" id="btn-add-edu">
           ${Finmate.UI.icon('plus', 15)} Tambah Dana Pendidikan
         </button>
       </section>

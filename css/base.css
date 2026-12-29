@@ -187,6 +187,41 @@ img {
   background: var(--color-beige);
 }
 
+/* Always-readable buttons placed over dark photographic banners (all themes) */
+.btn-on-banner {
+  background: rgba(255, 255, 255, 0.95);
+  color: #29332D;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  font-weight: 600;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.16);
+}
+.btn-on-banner:hover:not(:disabled) {
+  background: #FFFFFF;
+  color: #1B231E;
+}
+.btn-on-banner .nav-icon,
+.btn-on-banner svg {
+  color: #29332D;
+  stroke: currentColor;
+}
+
+.btn-on-banner-primary {
+  background: #263A31;
+  color: #FFFFFF;
+  border: 1px solid rgba(235, 211, 165, 0.48);
+  font-weight: 600;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+}
+.btn-on-banner-primary:hover:not(:disabled) {
+  background: #1C2C25;
+  color: #FFFFFF;
+}
+.btn-on-banner-primary .nav-icon,
+.btn-on-banner-primary svg {
+  color: #E8D7A9;
+  stroke: currentColor;
+}
+
 .btn-ghost {
   background: transparent;
   color: var(--color-brown);

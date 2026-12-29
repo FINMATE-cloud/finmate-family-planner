@@ -65,10 +65,10 @@
           <p class="module-visual-sub">Pisahkan harga aset, target DP, biaya tambahan, dan estimasi cicilan agar arus kas tetap tenang.</p>
         </div>
         <div style="display:flex; gap: 8px; flex-wrap: wrap;">
-          <button type="button" class="btn btn-secondary" id="btn-add-house" style="background: rgba(255,255,255,0.94);">
+          <button type="button" class="btn btn-on-banner" id="btn-add-house">
             ${Finmate.UI.icon('plus', 15)} Tambah Rumah
           </button>
-          <button type="button" class="btn btn-primary" id="btn-add-vehicle" style="border: 1px solid rgba(235,211,165,0.4);">
+          <button type="button" class="btn btn-on-banner-primary" id="btn-add-vehicle">
             ${Finmate.UI.icon('plus', 15)} Tambah Kendaraan
           </button>
         </div>

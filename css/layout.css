@@ -1055,6 +1055,7 @@
 
 .income-banner {
   background: var(--color-income-bg);
+  color: var(--color-charcoal);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   padding: var(--space-5);
@@ -1064,6 +1065,15 @@
   gap: var(--space-4);
   flex-wrap: wrap;
   margin-bottom: var(--space-5);
+}
+
+.income-banner-eyebrow {
+  font-size: var(--text-xs);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--color-olive-dark);
+  margin-bottom: 4px;
 }
 
 @media (max-width: 1100px) {

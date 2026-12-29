@@ -74,7 +74,7 @@
           <h1 class="module-visual-title">Worship &amp; Travel</h1>
           <p class="module-visual-sub">Susun rencana Umrah, Haji, sedekah, liburan, dan quality time bermakna bersama keluarga.</p>
         </div>
-        <button type="button" class="btn btn-secondary" id="btn-add-wt" style="background: rgba(255,255,255,0.94);">
+        <button type="button" class="btn btn-on-banner" id="btn-add-wt">
           ${Finmate.UI.icon('plus', 15)} Tambah Rencana
         </button>
       </section>
