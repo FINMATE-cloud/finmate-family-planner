@@ -125,6 +125,14 @@
     return request('POST', '/api/auth/login', { email, password });
   }
 
+  async function verifyEmail(token) {
+    return request('POST', '/api/auth/verify-email', { token });
+  }
+
+  async function resendVerification(email) {
+    return request('POST', '/api/auth/resend-verification', { email });
+  }
+
   async function logout() {
     const res = await request('POST', '/api/auth/logout');
     csrfTokenCache = '';
@@ -236,6 +244,8 @@
     mapRoleToDB,
     register,
     login,
+    verifyEmail,
+    resendVerification,
     logout,
     getMe,
     fetchMyWorkspace,

@@ -15,6 +15,31 @@
   let busy = false;
   let errorMsg = '';
   let infoMsg = '';
+  let pendingVerifyEmail = '';
+  let verifyState = null;      // null | { status: 'loading'|'success'|'error', message: string, tokenHandled: string }
+  let resendBusy = false;
+
+  function parseVerifyTokenFromHash() {
+    try {
+      const hash = String((global.location && global.location.hash) || '');
+      const match = hash.match(/^#\/?verify-email(?:\?(.*))?$/i);
+      if (!match) return null;
+      const params = new URLSearchParams(match[1] || '');
+      return (params.get('token') || '').trim();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function clearVerifyHash() {
+    try {
+      if (global.history && typeof global.history.replaceState === 'function') {
+        global.history.replaceState(null, '', global.location.pathname + global.location.search);
+      } else {
+        global.location.hash = '';
+      }
+    } catch (_) {}
+  }
 
   function isApiActive() {
     const ready = Finmate.Api && Finmate.Api.isConfigured();
@@ -67,10 +92,48 @@
 
         <section class="auth-panel">
           <div class="auth-card">
-            ${cloudUser ? renderCloudOnboarding(cloudUser) : renderAuthMain(useCloud, cloudConfigured)}
+            ${
+              verifyState
+                ? renderEmailVerificationResult()
+                : (cloudUser ? renderCloudOnboarding(cloudUser) : renderAuthMain(useCloud, cloudConfigured))
+            }
           </div>
         </section>
       </div>
+    `;
+  }
+
+  function renderEmailVerificationResult() {
+    const isOk = verifyState.status === 'success';
+    const isLoading = verifyState.status === 'loading';
+    return `
+      <span class="badge ${isOk ? 'badge-success' : (isLoading ? 'badge-warning' : 'badge-danger')}" style="margin-bottom: 10px;">
+        ${isOk ? 'Terverifikasi' : (isLoading ? 'Memverifikasi...' : 'Verifikasi Gagal')}
+      </span>
+      <h2 style="font-size: var(--text-xl); margin-bottom: 6px;">
+        ${isOk ? 'Email Berhasil Diverifikasi' : (isLoading ? 'Memverifikasi Email Anda' : 'Tautan Verifikasi Tidak Valid')}
+      </h2>
+      <p class="text-sm text-muted" style="margin-bottom: 1.25rem;">
+        ${e(verifyState.message || (isLoading ? 'Mohon tunggu sebentar...' : 'Tautan tidak valid, sudah digunakan, atau telah kedaluwarsa.'))}
+      </p>
+      ${
+        isOk
+          ? `<button type="button" class="btn btn-primary btn-lg btn-block" id="btn-back-to-login">Kembali ke Halaman Login</button>`
+          : `<div style="display:flex; flex-direction:column; gap: 10px;">
+               <form id="verify-resend-form" class="list-stack" novalidate>
+                 <div class="form-group">
+                   <label class="form-label" for="vr-email">Kirim Ulang Tautan Verifikasi</label>
+                   <input class="form-control" id="vr-email" name="email" type="email" value="${e(pendingVerifyEmail)}" placeholder="nama@email.com" required />
+                 </div>
+                 <button type="submit" class="btn btn-primary btn-block" ${resendBusy ? 'disabled' : ''}>
+                   ${resendBusy ? 'Mengirim Ulang...' : 'Kirim Ulang Email Verifikasi'}
+                 </button>
+               </form>
+               ${infoMsg ? `<div class="notice notice-olive">${e(infoMsg)}</div>` : ''}
+               ${errorMsg ? `<div class="notice notice-warning">${e(errorMsg)}</div>` : ''}
+               <button type="button" class="btn btn-secondary btn-block" id="btn-back-to-login">Kembali ke Halaman Login</button>
+             </div>`
+      }
     `;
   }
 
@@ -204,7 +267,17 @@
         <button type="button" class="auth-tab ${!isLogin ? 'is-active' : ''}" data-auth-tab="register">Daftar</button>
       </div>
 
-      ${errorMsg ? `<div class="notice notice-warning" style="margin-bottom: 1rem;">${e(errorMsg)}</div>` : ''}
+      ${errorMsg ? `<div class="notice notice-warning" style="margin-bottom: 1rem;"><div>${e(errorMsg)}</div></div>` : ''}
+      ${
+        pendingVerifyEmail && isLogin && useCloud
+          ? `<div class="card-subtle" style="margin-bottom: 1rem; display:flex; flex-direction:column; gap: 8px;">
+               <div class="text-xs text-muted">Email <strong>${e(pendingVerifyEmail)}</strong> belum diverifikasi.</div>
+               <button type="button" class="btn btn-secondary btn-sm btn-block" id="btn-resend-verification" ${resendBusy ? 'disabled' : ''}>
+                 ${resendBusy ? 'Mengirim Permintaan...' : 'Kirim Ulang Email Verifikasi'}
+               </button>
+             </div>`
+          : ''
+      }
       ${infoMsg ? `<div class="notice notice-olive" style="margin-bottom: 1rem;">${e(infoMsg)}</div>` : ''}
 
       ${useCloud ? (isLogin ? renderCloudLoginForm() : renderCloudRegisterForm()) : (isLogin ? renderLocalLoginForm() : renderLocalRegisterForm())}
@@ -328,6 +401,83 @@
   }
 
   function bindEvents(rootEl, rerender) {
+    // Handle #/verify-email?token=... link automatically
+    const hashToken = parseVerifyTokenFromHash();
+    if (hashToken && (!verifyState || verifyState.tokenHandled !== hashToken)) {
+      verifyState = { status: 'loading', message: 'Memverifikasi tautan email Anda...', tokenHandled: hashToken };
+      errorMsg = '';
+      infoMsg = '';
+      clearVerifyHash();
+      if (Finmate.Api && Finmate.Api.isConfigured()) {
+        Finmate.Api.verifyEmail(hashToken).then(function (res) {
+          if (res.ok) {
+            verifyState = { status: 'success', message: res.message || 'Email berhasil diverifikasi. Silakan login.', tokenHandled: hashToken };
+          } else {
+            verifyState = { status: 'error', message: res.error || 'Tautan verifikasi tidak valid atau sudah kedaluwarsa.', tokenHandled: hashToken };
+          }
+          rerender();
+        });
+      } else {
+        verifyState = { status: 'error', message: 'Layanan backend FINMATE belum terhubung.', tokenHandled: hashToken };
+      }
+    }
+
+    const backLoginBtn = rootEl.querySelector('#btn-back-to-login');
+    if (backLoginBtn) {
+      backLoginBtn.addEventListener('click', function () {
+        verifyState = null;
+        errorMsg = '';
+        infoMsg = '';
+        activeTab = 'login';
+        rerender();
+      });
+    }
+
+    const vrForm = rootEl.querySelector('#verify-resend-form');
+    if (vrForm) {
+      vrForm.addEventListener('submit', async function (ev) {
+        ev.preventDefault();
+        const fd = new FormData(vrForm);
+        const email = String(fd.get('email') || '').trim();
+        if (!email) {
+          errorMsg = 'Masukkan alamat email yang terdaftar.';
+          rerender();
+          return;
+        }
+        resendBusy = true;
+        errorMsg = '';
+        infoMsg = '';
+        rerender();
+        const res = await Finmate.Api.resendVerification(email);
+        resendBusy = false;
+        if (!res.ok) {
+          errorMsg = res.offline ? 'Layanan email sedang tidak tersedia.' : (res.error || 'Gagal mengirim ulang email verifikasi.');
+        } else {
+          infoMsg = res.message || 'Permintaan kirim ulang telah diproses.';
+        }
+        rerender();
+      });
+    }
+
+    const resendBtn = rootEl.querySelector('#btn-resend-verification');
+    if (resendBtn) {
+      resendBtn.addEventListener('click', async function () {
+        if (!pendingVerifyEmail) return;
+        resendBusy = true;
+        errorMsg = '';
+        infoMsg = '';
+        rerender();
+        const res = await Finmate.Api.resendVerification(pendingVerifyEmail);
+        resendBusy = false;
+        if (!res.ok) {
+          errorMsg = res.offline ? 'Layanan email sedang tidak tersedia.' : (res.error || 'Gagal mengirim ulang email verifikasi.');
+        } else {
+          infoMsg = res.message || 'Permintaan kirim ulang verifikasi telah diproses.';
+        }
+        rerender();
+      });
+    }
+
     rootEl.querySelectorAll('[data-auth-tab]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         activeTab = btn.getAttribute('data-auth-tab');
@@ -421,13 +571,24 @@
         rerender();
 
         if (isApiActive()) {
-          const res = await Finmate.Api.login(fd.get('email'), fd.get('password'));
+          const submittedEmail = String(fd.get('email') || '').trim();
+          const res = await Finmate.Api.login(submittedEmail, fd.get('password'));
           if (!res.ok) {
             busy = false;
-            errorMsg = res.error;
+            if (res.code === 'EMAIL_NOT_VERIFIED') {
+              pendingVerifyEmail = submittedEmail;
+              errorMsg = 'Email belum diverifikasi. Silakan verifikasi email Anda terlebih dahulu sebelum login.';
+            } else if (res.offline) {
+              pendingVerifyEmail = '';
+              errorMsg = 'Tidak dapat terhubung ke server FINMATE. Layanan sedang tidak tersedia.';
+            } else {
+              pendingVerifyEmail = '';
+              errorMsg = res.error || 'Email atau password salah.';
+            }
             rerender();
             return;
           }
+          pendingVerifyEmail = '';
           const wsRes = await Finmate.Api.fetchMyWorkspace();
           busy = false;
           if (!wsRes.ok) {
@@ -480,14 +641,20 @@
         rerender();
 
         if (isApiActive()) {
-          const res = await Finmate.Api.register(fd.get('email'), fd.get('password'), fd.get('displayName'));
+          const submittedEmail = String(fd.get('email') || '').trim();
+          const res = await Finmate.Api.register(submittedEmail, fd.get('password'), fd.get('displayName'));
           busy = false;
           if (!res.ok) {
-            errorMsg = res.error;
+            errorMsg = res.offline ? 'Layanan sedang tidak tersedia. Coba beberapa saat lagi.' : res.error;
             rerender();
             return;
           }
-          infoMsg = 'Pendaftaran berhasil! Lisensi Anda berstatus pending hingga diaktifkan admin. Silakan masuk.';
+          pendingVerifyEmail = submittedEmail;
+          if (res.emailDispatched === false) {
+            infoMsg = 'Pendaftaran berhasil! Lisensi Anda masih berstatus pending. Email verifikasi belum dapat dikirim saat ini karena layanan email sedang tidak aktif.';
+          } else {
+            infoMsg = 'Pendaftaran berhasil! Kami telah mengirim tautan verifikasi ke email Anda. Silakan verifikasi email lalu login setelah lisensi diaktifkan admin.';
+          }
           activeTab = 'login';
           rerender();
           return;
