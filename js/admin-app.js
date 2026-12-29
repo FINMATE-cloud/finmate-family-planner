@@ -160,8 +160,8 @@
                 <input class="form-control" id="adm-api" name="apiUrl" type="text" value="${e(state.apiUrl)}" placeholder="/api" required />
               </div>
               <div class="form-group">
-                <label class="form-label" for="adm-email">Email Admin</label>
-                <input class="form-control" id="adm-email" name="email" type="email" placeholder="admin@domain.com" required />
+                <label class="form-label" for="adm-email">Username atau Email Admin</label>
+                <input class="form-control" id="adm-email" name="username" type="text" placeholder="admin" required />
               </div>
               <div class="form-group">
                 <label class="form-label" for="adm-pass">Password</label>
@@ -213,16 +213,16 @@
           </div>
           <div class="admin-table-wrap">
             <table class="admin-table">
-              <thead><tr><th>Pengguna</th><th>Role</th><th>Status Akun</th><th>Lisensi</th><th>Workspace</th><th>Terdaftar</th></tr></thead>
+              <thead><tr><th>Pengguna</th><th>Role</th><th>Status Akun</th><th>Lisensi</th><th>Workspace</th><th>Aksi</th></tr></thead>
               <tbody>
                 ${state.users.map((u) => `
                   <tr>
-                    <td><div class="fw-600 text-brown">${e(u.display_name || '—')}</div><div class="text-xs text-muted">${e(u.email)}</div></td>
+                    <td><div class="fw-600 text-brown">${e(u.display_name || '—')}</div><div class="text-xs text-muted">${u.username ? '@' + e(u.username) : ''}${u.username && u.email ? ' · ' : ''}${e(u.email || '')}</div></td>
                     <td><span class="badge">${e(u.account_role)}</span></td>
                     <td>${statusBadge(u.is_active ? 'active' : 'suspended')}</td>
                     <td>${statusBadge(u.license_status || 'none')}<div class="admin-code text-muted">${e(u.license_key || '')}</div></td>
                     <td>${u.family_name ? `${e(u.family_name)} <span class="text-xs text-muted">(${e(u.workspace_role || '')})</span>` : '<span class="text-xs text-muted">Belum ada</span>'}</td>
-                    <td class="text-xs text-muted">${e(Finmate.Helpers.formatDateID(u.created_at))}</td>
+                    <td><button type="button" class="btn btn-secondary btn-sm" data-reset-user="${e(u.id)}" data-reset-name="${e(u.username || u.display_name || u.email || '')}">Reset Password</button></td>
                   </tr>`).join('') || '<tr><td colspan="6" class="text-muted">Tidak ada pengguna ditemukan.</td></tr>'}
               </tbody>
             </table>
@@ -252,7 +252,7 @@
                 ${state.licenses.map((l) => `
                   <tr>
                     <td class="admin-code fw-600 text-brown">${e(l.license_key)}</td>
-                    <td><div>${e(l.owner_email)}</div>${l.spouse_email ? `<div class="text-xs text-olive">Pasangan: ${e(l.spouse_email)}</div>` : ''}</td>
+                    <td><div>${e(l.family_name || l.owner_email || 'Keluarga')}</div>${l.member_usernames ? `<div class="text-xs text-muted">${e(l.member_usernames)}</div>` : (l.spouse_email ? `<div class="text-xs text-olive">Pasangan: ${e(l.spouse_email)}</div>` : '')}</td>
                     <td><span class="badge badge-olive">Lifetime</span><div class="text-xs text-muted">${l.expires_at ? e(l.expires_at) : 'Tanpa kedaluwarsa'}</div></td>
                     <td>${statusBadge(l.status)}</td>
                     <td>
@@ -431,7 +431,7 @@
       state.error = '';
       render();
 
-      const res = await api('POST', '/api/auth/login', { email: fd.get('email'), password: fd.get('password') });
+      const res = await api('POST', '/api/auth/login', { username: fd.get('username'), password: fd.get('password') });
       state.loading = false;
       if (!res.ok) {
         state.error = res.error;
@@ -561,6 +561,36 @@
         if (!res.ok) { Finmate.Helpers.showToast(res.error, 'danger'); return; }
         Finmate.Helpers.showToast('Pesanan dibatalkan.');
         loadCurrentTab();
+      });
+    });
+
+    root.querySelectorAll('[data-reset-user]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const uid = btn.getAttribute('data-reset-user');
+        const uname = btn.getAttribute('data-reset-name');
+        Finmate.UI.openModal({
+          title: `Reset Password — ${uname}`,
+          bodyHtml: `
+            <form id="adm-reset-pw-form" class="list-stack" novalidate>
+              <p class="text-xs text-muted">Password baru akan langsung di-hash (scrypt) dan seluruh sesi login lama akun ini dicabut otomatis.</p>
+              <div class="form-group">
+                <label class="form-label">Password Sementara Baru</label>
+                <input class="form-control" name="newPassword" type="password" placeholder="Min. 8 karakter + huruf & angka" required />
+              </div>
+            </form>
+          `,
+          footerHtml: '<button type="button" class="btn btn-secondary" data-modal-close>Batal</button><button type="submit" form="adm-reset-pw-form" class="btn btn-primary">Simpan Password Baru</button>',
+          onMount: (modalRoot, close) => {
+            modalRoot.querySelector('#adm-reset-pw-form').addEventListener('submit', async (ev) => {
+              ev.preventDefault();
+              const fd = new FormData(ev.target);
+              const res = await api('POST', `/api/admin/users/${uid}/reset-password`, { newPassword: fd.get('newPassword') });
+              if (!res.ok) { Finmate.Helpers.showToast(res.error, 'danger'); return; }
+              close();
+              Finmate.Helpers.showToast(res.message || 'Password berhasil direset.', 'success');
+            });
+          }
+        });
       });
     });
 

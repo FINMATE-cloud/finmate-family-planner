@@ -10,126 +10,152 @@ const {
   hashToken,
   generateCsrfToken,
   generateLicenseKey,
+  normalizeUsername,
+  isValidUsername,
   normalizeEmail,
-  isValidEmail,
   validatePasswordStrength
 } = require('../utils/security');
 const { setSessionCookies, clearSessionCookies } = require('../utils/cookies');
 const { createRateLimiter } = require('../middleware/rate-limit');
 const { requireAuth, requireCsrf, fetchUserLicense } = require('../middleware/auth');
-const mailer = require('../services/mailer');
 
 const router = express.Router();
 
 const registerLimiter = createRateLimiter({ windowMs: 15 * 60 * 1000, max: 10 });
 const loginLimiter = createRateLimiter({ windowMs: 15 * 60 * 1000, max: 15 });
-const emailActionLimiter = createRateLimiter({ windowMs: 15 * 60 * 1000, max: 8 });
+const resetReqLimiter = createRateLimiter({ windowMs: 15 * 60 * 1000, max: 8 });
 
-async function issueAuthToken(clientOrPool, userId, tokenType, ttlMs) {
-  const rawToken = generateSessionToken();
-  const tokenHash = hashToken(rawToken);
-  const expiresAt = new Date(Date.now() + ttlMs);
-
-  // Invalidate prior unused tokens of same type for this user
+async function writeAudit(clientOrPool, actorId, workspaceId, action, metadata, ip) {
   await clientOrPool.query(
-    'DELETE FROM auth_tokens WHERE user_id = $1 AND token_type = $2 AND used_at IS NULL',
-    [userId, tokenType]
-  );
-
-  await clientOrPool.query(
-    `INSERT INTO auth_tokens (user_id, token_type, token_hash, expires_at)
-     VALUES ($1, $2, $3, $4)`,
-    [userId, tokenType, tokenHash, expiresAt]
-  );
-
-  return { rawToken, expiresAt };
-}
-
-async function writeAudit(clientOrPool, actorId, action, metadata, ip) {
-  await clientOrPool.query(
-    `INSERT INTO audit_logs (actor_user_id, action, metadata, ip_address)
-     VALUES ($1, $2, $3::jsonb, $4)`,
-    [actorId || null, action, JSON.stringify(metadata || {}), ip || null]
+    `INSERT INTO audit_logs (actor_user_id, workspace_id, action, metadata, ip_address)
+     VALUES ($1, $2, $3, $4::jsonb, $5)`,
+    [actorId || null, workspaceId || null, action, JSON.stringify(metadata || {}), ip || null]
   );
 }
 
-// POST /api/auth/register
+// POST /api/auth/register (Family Registration: 1 License + 2 Accounts [husband & wife] + 1 Workspace)
 router.post('/register', registerLimiter, async (req, res, next) => {
-  const email = normalizeEmail(req.body && req.body.email);
-  const password = String((req.body && req.body.password) || '');
-  const displayName = String((req.body && req.body.displayName) || '').trim().slice(0, 120);
+  const body = req.body || {};
+  const familyName = String(body.familyName || '').trim().slice(0, 120);
+  const husband = body.husband || {};
+  const wife = body.wife || {};
 
-  if (!isValidEmail(email)) {
-    return res.status(400).json({ ok: false, error: 'Format email tidak valid.' });
+  const hName = String(husband.name || husband.displayName || '').trim().slice(0, 120);
+  const hUsername = normalizeUsername(husband.username);
+  const hPassword = String(husband.password || '');
+
+  const wName = String(wife.name || wife.displayName || '').trim().slice(0, 120);
+  const wUsername = normalizeUsername(wife.username);
+  const wPassword = String(wife.password || '');
+
+  if (!familyName) {
+    return res.status(400).json({ ok: false, error: 'Nama keluarga wajib diisi.' });
   }
-  const pwCheck = validatePasswordStrength(password);
-  if (!pwCheck.ok) {
-    return res.status(400).json({ ok: false, error: pwCheck.error });
+  if (!hName || !wName) {
+    return res.status(400).json({ ok: false, error: 'Nama suami dan nama istri wajib diisi.' });
+  }
+  if (!isValidUsername(hUsername)) {
+    return res.status(400).json({ ok: false, error: 'Username suami tidak valid (3–32 karakter: huruf kecil, angka, titik, underscore, strip).' });
+  }
+  if (!isValidUsername(wUsername)) {
+    return res.status(400).json({ ok: false, error: 'Username istri tidak valid (3–32 karakter: huruf kecil, angka, titik, underscore, strip).' });
+  }
+  if (hUsername === wUsername) {
+    return res.status(400).json({ ok: false, error: 'Username suami dan istri harus berbeda.' });
+  }
+
+  const hPwCheck = validatePasswordStrength(hPassword);
+  if (!hPwCheck.ok) {
+    return res.status(400).json({ ok: false, error: `Password suami: ${hPwCheck.error}` });
+  }
+  const wPwCheck = validatePasswordStrength(wPassword);
+  if (!wPwCheck.ok) {
+    return res.status(400).json({ ok: false, error: `Password istri: ${wPwCheck.error}` });
   }
 
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
 
-    const dup = await client.query('SELECT id FROM users WHERE email = $1 LIMIT 1', [email]);
+    const dup = await client.query(
+      'SELECT username FROM users WHERE username = $1 OR username = $2 LIMIT 1',
+      [hUsername, wUsername]
+    );
     if (dup.rows.length > 0) {
       await client.query('ROLLBACK');
-      return res.status(409).json({ ok: false, error: 'Email sudah terdaftar.' });
+      return res.status(409).json({
+        ok: false,
+        error: `Username "${dup.rows[0].username}" sudah digunakan. Silakan pilih username lain.`
+      });
     }
 
-    const passwordHash = await hashPassword(password);
-    const userRes = await client.query(
-      `INSERT INTO users (email, password_hash, display_name, account_role)
-       VALUES ($1, $2, $3, 'user')
-       RETURNING id, email, display_name, account_role, created_at`,
-      [email, passwordHash, displayName]
+    const [hHash, wHash] = await Promise.all([hashPassword(hPassword), hashPassword(wPassword)]);
+
+    // 1. Create single pending lifetime family license
+    const licRes = await client.query(
+      `INSERT INTO licenses (license_key, owner_email, spouse_email, license_type, status, max_members, expires_at)
+       VALUES ($1, NULL, NULL, 'lifetime', 'pending', 2, NULL)
+       RETURNING id, license_key, status, license_type, max_members, expires_at`,
+      [generateLicenseKey()]
     );
-    const user = userRes.rows[0];
+    const license = licRes.rows[0];
 
-    // Check if an existing license already lists this email as owner or spouse; otherwise create pending lifetime license
-    const existingLic = await client.query(
-      `SELECT id, license_key, status, license_type, max_members, expires_at
-       FROM licenses WHERE owner_email = $1 OR spouse_email = $1 LIMIT 1`,
-      [email]
+    // 2. Create Husband & Wife accounts linked to the same family license
+    const hUserRes = await client.query(
+      `INSERT INTO users (username, email, password_hash, display_name, account_role, license_id, is_active)
+       VALUES ($1, NULL, $2, $3, 'user', $4, true)
+       RETURNING id, username, display_name, account_role, license_id`,
+      [hUsername, hHash, hName, license.id]
+    );
+    const hUser = hUserRes.rows[0];
+
+    const wUserRes = await client.query(
+      `INSERT INTO users (username, email, password_hash, display_name, account_role, license_id, is_active)
+       VALUES ($1, NULL, $2, $3, 'user', $4, true)
+       RETURNING id, username, display_name, account_role, license_id`,
+      [wUsername, wHash, wName, license.id]
+    );
+    const wUser = wUserRes.rows[0];
+
+    // 3. Create single shared Family Workspace atomically (UNIQUE license_id prevents duplicates)
+    const initialData = {
+      schemaVersion: 1,
+      familyIdentity: {
+        familyName,
+        husband: { name: hName },
+        wife: { name: wName },
+        children: []
+      }
+    };
+    const wsRes = await client.query(
+      `INSERT INTO workspaces (license_id, family_name, schema_version, revision, data, created_by, updated_by)
+       VALUES ($1, $2, 1, 1, $3::jsonb, $4, $4)
+       RETURNING id, family_name`,
+      [license.id, familyName, JSON.stringify(initialData), hUser.id]
+    );
+    const workspace = wsRes.rows[0];
+
+    // 4. Link both accounts as Husband & Wife members
+    await client.query(
+      `INSERT INTO workspace_members (workspace_id, user_id, role, display_name)
+       VALUES ($1, $2, 'husband', $3), ($1, $4, 'wife', $5)`,
+      [workspace.id, hUser.id, hName, wUser.id, wName]
     );
 
-    let license = existingLic.rows[0];
-    if (!license) {
-      const licRes = await client.query(
-        `INSERT INTO licenses (license_key, owner_email, license_type, status, max_members, expires_at)
-         VALUES ($1, $2, 'lifetime', 'pending', 2, NULL)
-         RETURNING id, license_key, status, license_type, max_members, expires_at`,
-        [generateLicenseKey(), email]
-      );
-      license = licRes.rows[0];
-    }
-
-    const verifyToken = await issueAuthToken(
+    await writeAudit(
       client,
-      user.id,
-      'email_verification',
-      env.auth.emailVerifyTtlHours * 3600 * 1000
+      hUser.id,
+      workspace.id,
+      'auth.family_register',
+      { licenseId: license.id, licenseStatus: license.status, husbandUsername: hUsername, wifeUsername: wUsername },
+      req.ip
     );
 
-    await writeAudit(client, user.id, 'auth.register', { licenseStatus: license.status }, req.ip);
     await client.query('COMMIT');
-
-    const mailRes = await mailer.sendEmailVerification({
-      to: user.email,
-      displayName: user.display_name,
-      rawToken: verifyToken.rawToken
-    });
 
     return res.status(201).json({
       ok: true,
-      emailVerificationRequired: env.auth.requireEmailVerification,
-      emailDispatched: Boolean(mailRes.ok && !mailRes.skipped),
-      user: {
-        id: user.id,
-        email: user.email,
-        displayName: user.display_name,
-        accountRole: user.account_role
-      },
+      message: 'Registrasi keluarga berhasil! Lisensi keluarga Anda menunggu persetujuan admin sebelum kedua akun dapat login.',
       license: {
         id: license.id,
         licenseKey: license.license_key,
@@ -137,12 +163,20 @@ router.post('/register', registerLimiter, async (req, res, next) => {
         licenseType: license.license_type,
         maxMembers: license.max_members,
         expiresAt: license.expires_at
-      }
+      },
+      workspace: {
+        id: workspace.id,
+        familyName: workspace.family_name
+      },
+      members: [
+        { role: 'husband', username: hUser.username, displayName: hUser.display_name },
+        { role: 'wife', username: wUser.username, displayName: wUser.display_name }
+      ]
     });
   } catch (err) {
     try { await client.query('ROLLBACK'); } catch (_) {}
     if (err && err.code === '23505') {
-      return res.status(409).json({ ok: false, error: 'Email sudah terdaftar.' });
+      return res.status(409).json({ ok: false, error: 'Username sudah terdaftar. Silakan pilih username lain.' });
     }
     return next(err);
   } finally {
@@ -150,35 +184,31 @@ router.post('/register', registerLimiter, async (req, res, next) => {
   }
 });
 
-// POST /api/auth/login
+// POST /api/auth/login (Username OR legacy Email + Password — NO email verification gate)
 router.post('/login', loginLimiter, async (req, res, next) => {
   try {
-    const email = normalizeEmail(req.body && req.body.email);
+    const rawId = String((req.body && (req.body.username || req.body.identifier || req.body.email)) || '').trim();
     const password = String((req.body && req.body.password) || '');
 
-    if (!isValidEmail(email) || !password) {
-      return res.status(400).json({ ok: false, error: 'Email dan password wajib diisi.' });
+    if (!rawId || !password) {
+      return res.status(400).json({ ok: false, error: 'Username dan password wajib diisi.' });
     }
 
+    const cleanId = rawId.includes('@') ? normalizeEmail(rawId) : normalizeUsername(rawId);
+
     const { rows } = await pool.query(
-      `SELECT id, email, password_hash, display_name, account_role, email_verified_at, is_active
-       FROM users WHERE email = $1 LIMIT 1`,
-      [email]
+      `SELECT id, username, email, license_id, password_hash, display_name, account_role, must_change_password, is_active
+       FROM users
+       WHERE username = $1 OR (email IS NOT NULL AND email = $1)
+       LIMIT 1`,
+      [cleanId]
     );
 
     const user = rows[0];
     const valid = user && user.is_active ? await verifyPassword(password, user.password_hash) : false;
 
     if (!valid) {
-      return res.status(401).json({ ok: false, error: 'Email atau password salah.' });
-    }
-
-    if (env.auth.requireEmailVerification && !user.email_verified_at) {
-      return res.status(403).json({
-        ok: false,
-        code: 'EMAIL_NOT_VERIFIED',
-        error: 'Email belum diverifikasi. Silakan cek inbox email Anda.'
-      });
+      return res.status(401).json({ ok: false, error: 'Username atau password salah.' });
     }
 
     const rawToken = generateSessionToken();
@@ -192,19 +222,21 @@ router.post('/login', loginLimiter, async (req, res, next) => {
       [tokenHash, user.id, req.ip || null, String(req.headers['user-agent'] || '').slice(0, 250), expiresAt]
     );
 
-    await writeAudit(pool, user.id, 'auth.login', {}, req.ip);
+    await writeAudit(pool, user.id, null, 'auth.login', { username: user.username || null }, req.ip);
 
     setSessionCookies(res, rawToken, csrfToken);
-    const license = await fetchUserLicense(user.email);
+    const license = await fetchUserLicense({ licenseId: user.license_id, email: user.email });
 
     return res.json({
       ok: true,
       csrfToken,
       user: {
         id: user.id,
-        email: user.email,
+        username: user.username || null,
+        email: user.email || null,
         displayName: user.display_name,
-        accountRole: user.account_role
+        accountRole: user.account_role,
+        mustChangePassword: Boolean(user.must_change_password)
       },
       license: license
         ? {
@@ -213,7 +245,8 @@ router.post('/login', loginLimiter, async (req, res, next) => {
             status: license.status,
             licenseType: license.license_type,
             maxMembers: license.max_members,
-            expiresAt: license.expires_at
+            expiresAt: license.expires_at,
+            canAccessApp: license.status === 'active'
           }
         : null
     });
@@ -226,7 +259,7 @@ router.post('/login', loginLimiter, async (req, res, next) => {
 router.post('/logout', requireAuth, requireCsrf, async (req, res, next) => {
   try {
     await pool.query('UPDATE sessions SET revoked_at = NOW() WHERE id = $1', [req.sessionId]);
-    await writeAudit(pool, req.user.id, 'auth.logout', {}, req.ip);
+    await writeAudit(pool, req.user.id, null, 'auth.logout', {}, req.ip);
     clearSessionCookies(res);
     return res.json({ ok: true });
   } catch (err) {
@@ -237,7 +270,7 @@ router.post('/logout', requireAuth, requireCsrf, async (req, res, next) => {
 // GET /api/auth/me
 router.get('/me', requireAuth, async (req, res, next) => {
   try {
-    const license = await fetchUserLicense(req.user.email);
+    const license = await fetchUserLicense({ licenseId: req.user.licenseId, email: req.user.email });
     return res.json({
       ok: true,
       csrfToken: req.csrfCookie || null,
@@ -259,172 +292,38 @@ router.get('/me', requireAuth, async (req, res, next) => {
   }
 });
 
-// POST /api/auth/verify-email (single-use hashed token verification)
-router.post('/verify-email', emailActionLimiter, async (req, res, next) => {
-  const rawToken = String((req.body && req.body.token) || '').trim();
-  if (!rawToken || rawToken.length < 16) {
-    return res.status(400).json({ ok: false, error: 'Token verifikasi tidak valid.' });
-  }
-
-  const client = await pool.connect();
+// POST /api/auth/request-password-reset (Queues a recovery request for Admin; anti-enumeration generic 200)
+router.post('/request-password-reset', resetReqLimiter, async (req, res, next) => {
   try {
-    await client.query('BEGIN');
-    const tokenHash = hashToken(rawToken);
-    const { rows } = await client.query(
-      `SELECT id, user_id, expires_at, used_at
-       FROM auth_tokens
-       WHERE token_hash = $1 AND token_type = 'email_verification'
-       FOR UPDATE`,
-      [tokenHash]
-    );
+    const rawId = String((req.body && (req.body.username || req.body.identifier)) || '').trim();
+    const note = String((req.body && req.body.note) || '').trim().slice(0, 300);
 
-    if (rows.length === 0) {
-      await client.query('ROLLBACK');
-      return res.status(400).json({ ok: false, error: 'Token verifikasi tidak valid.' });
-    }
-    const tok = rows[0];
-    if (tok.used_at) {
-      await client.query('ROLLBACK');
-      return res.status(409).json({ ok: false, error: 'Token verifikasi sudah digunakan.' });
-    }
-    if (new Date(tok.expires_at) <= new Date()) {
-      await client.query('ROLLBACK');
-      return res.status(410).json({ ok: false, error: 'Token verifikasi telah kedaluwarsa.' });
+    if (!rawId) {
+      return res.status(400).json({ ok: false, error: 'Username wajib diisi.' });
     }
 
-    await client.query('UPDATE auth_tokens SET used_at = NOW() WHERE id = $1', [tok.id]);
-    await client.query(
-      'UPDATE users SET email_verified_at = COALESCE(email_verified_at, NOW()), updated_at = NOW() WHERE id = $1',
-      [tok.user_id]
-    );
-    await writeAudit(client, tok.user_id, 'auth.email_verified', {}, req.ip);
-    await client.query('COMMIT');
-
-    return res.json({ ok: true, message: 'Email berhasil diverifikasi. Silakan login.' });
-  } catch (err) {
-    try { await client.query('ROLLBACK'); } catch (_) {}
-    return next(err);
-  } finally {
-    client.release();
-  }
-});
-
-// POST /api/auth/resend-verification (anti-enumeration generic 200)
-router.post('/resend-verification', emailActionLimiter, async (req, res, next) => {
-  try {
-    const email = normalizeEmail(req.body && req.body.email);
-    if (!isValidEmail(email)) {
-      return res.status(400).json({ ok: false, error: 'Format email tidak valid.' });
-    }
-
+    const cleanId = rawId.includes('@') ? normalizeEmail(rawId) : normalizeUsername(rawId);
     const { rows } = await pool.query(
-      'SELECT id, email, display_name, email_verified_at, is_active FROM users WHERE email = $1 LIMIT 1',
-      [email]
-    );
-
-    if (rows.length > 0 && rows[0].is_active && !rows[0].email_verified_at) {
-      const user = rows[0];
-      const tok = await issueAuthToken(pool, user.id, 'email_verification', env.auth.emailVerifyTtlHours * 3600 * 1000);
-      await mailer.sendEmailVerification({ to: user.email, displayName: user.display_name, rawToken: tok.rawToken });
-    }
-
-    return res.json({
-      ok: true,
-      message: 'Jika email terdaftar dan belum terverifikasi, tautan verifikasi baru telah dikirim.'
-    });
-  } catch (err) {
-    return next(err);
-  }
-});
-
-// POST /api/auth/forgot-password (anti-enumeration generic 200)
-router.post('/forgot-password', emailActionLimiter, async (req, res, next) => {
-  try {
-    const email = normalizeEmail(req.body && req.body.email);
-    if (!isValidEmail(email)) {
-      return res.status(400).json({ ok: false, error: 'Format email tidak valid.' });
-    }
-
-    const { rows } = await pool.query(
-      'SELECT id, email, display_name, is_active FROM users WHERE email = $1 LIMIT 1',
-      [email]
+      'SELECT id, username, is_active FROM users WHERE username = $1 OR (email IS NOT NULL AND email = $1) LIMIT 1',
+      [cleanId]
     );
 
     if (rows.length > 0 && rows[0].is_active) {
       const user = rows[0];
-      const tok = await issueAuthToken(pool, user.id, 'password_reset', env.auth.passwordResetTtlMinutes * 60 * 1000);
-      await writeAudit(pool, user.id, 'auth.password_reset_requested', {}, req.ip);
-      await mailer.sendPasswordReset({ to: user.email, displayName: user.display_name, rawToken: tok.rawToken });
+      await pool.query(
+        `INSERT INTO password_reset_requests (user_id, username, note, status)
+         VALUES ($1, $2, $3, 'pending')`,
+        [user.id, user.username || cleanId, note]
+      );
+      await writeAudit(pool, user.id, null, 'auth.password_reset_requested', { via: 'admin_queue' }, req.ip);
     }
 
     return res.json({
       ok: true,
-      message: 'Jika email terdaftar, tautan reset password telah dikirim ke inbox Anda.'
+      message: 'Jika username terdaftar, permintaan reset password telah diteruskan ke admin FINMATE.'
     });
   } catch (err) {
     return next(err);
-  }
-});
-
-// POST /api/auth/reset-password (single-use hashed token + revokes ALL old sessions)
-router.post('/reset-password', emailActionLimiter, async (req, res, next) => {
-  const rawToken = String((req.body && req.body.token) || '').trim();
-  const newPassword = String((req.body && req.body.newPassword) || '');
-
-  if (!rawToken || rawToken.length < 16) {
-    return res.status(400).json({ ok: false, error: 'Token reset password tidak valid.' });
-  }
-  const pwCheck = validatePasswordStrength(newPassword);
-  if (!pwCheck.ok) {
-    return res.status(400).json({ ok: false, error: pwCheck.error });
-  }
-
-  const client = await pool.connect();
-  try {
-    await client.query('BEGIN');
-    const tokenHash = hashToken(rawToken);
-    const { rows } = await client.query(
-      `SELECT id, user_id, expires_at, used_at
-       FROM auth_tokens
-       WHERE token_hash = $1 AND token_type = 'password_reset'
-       FOR UPDATE`,
-      [tokenHash]
-    );
-
-    if (rows.length === 0) {
-      await client.query('ROLLBACK');
-      return res.status(400).json({ ok: false, error: 'Token reset password tidak valid.' });
-    }
-    const tok = rows[0];
-    if (tok.used_at) {
-      await client.query('ROLLBACK');
-      return res.status(409).json({ ok: false, error: 'Token reset password sudah digunakan.' });
-    }
-    if (new Date(tok.expires_at) <= new Date()) {
-      await client.query('ROLLBACK');
-      return res.status(410).json({ ok: false, error: 'Token reset password telah kedaluwarsa.' });
-    }
-
-    const newHash = await hashPassword(newPassword);
-    await client.query('UPDATE users SET password_hash = $2, updated_at = NOW() WHERE id = $1', [tok.user_id, newHash]);
-    await client.query('UPDATE auth_tokens SET used_at = NOW() WHERE id = $1', [tok.id]);
-
-    // Revoke ALL existing active sessions for this user
-    await client.query(
-      'UPDATE sessions SET revoked_at = NOW() WHERE user_id = $1 AND revoked_at IS NULL',
-      [tok.user_id]
-    );
-
-    await writeAudit(client, tok.user_id, 'auth.password_reset_completed', {}, req.ip);
-    await client.query('COMMIT');
-    clearSessionCookies(res);
-
-    return res.json({ ok: true, message: 'Password berhasil diperbarui. Silakan login dengan password baru.' });
-  } catch (err) {
-    try { await client.query('ROLLBACK'); } catch (_) {}
-    return next(err);
-  } finally {
-    client.release();
   }
 });
 

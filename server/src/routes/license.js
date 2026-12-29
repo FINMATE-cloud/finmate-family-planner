@@ -8,7 +8,7 @@ const router = express.Router();
 // GET /api/license/status
 router.get('/status', requireAuth, async (req, res, next) => {
   try {
-    const license = await fetchUserLicense(req.user.email);
+    const license = await fetchUserLicense({ licenseId: req.user.licenseId, email: req.user.email });
     if (!license) {
       return res.json({
         ok: true,

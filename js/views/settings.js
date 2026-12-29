@@ -115,7 +115,7 @@
                        <div class="list-row">
                          <div>
                            <div class="list-row-title">${e(m.display_name || 'Anggota Keluarga')}</div>
-                           <div class="list-row-sub">Bergabung: ${e(Finmate.Helpers.formatDateID(m.joined_at))}</div>
+                           <div class="list-row-sub">${m.username ? '@' + e(m.username) + ' · ' : ''}Bergabung: ${e(Finmate.Helpers.formatDateID(m.joined_at))}</div>
                          </div>
                          <span class="badge badge-olive">${m.role === 'wife' ? 'Istri (Wife)' : 'Suami (Husband)'}</span>
                        </div>

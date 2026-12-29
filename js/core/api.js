@@ -117,20 +117,20 @@
     return uiRole === 'istri' || uiRole === 'wife' ? 'wife' : 'husband';
   }
 
+  async function registerFamily(payload) {
+    return request('POST', '/api/auth/register', payload);
+  }
+
   async function register(email, password, displayName) {
     return request('POST', '/api/auth/register', { email, password, displayName });
   }
 
-  async function login(email, password) {
-    return request('POST', '/api/auth/login', { email, password });
+  async function login(username, password) {
+    return request('POST', '/api/auth/login', { username, password });
   }
 
-  async function verifyEmail(token) {
-    return request('POST', '/api/auth/verify-email', { token });
-  }
-
-  async function resendVerification(email) {
-    return request('POST', '/api/auth/resend-verification', { email });
+  async function requestPasswordReset(username, note) {
+    return request('POST', '/api/auth/request-password-reset', { username, note });
   }
 
   async function logout() {
@@ -242,10 +242,10 @@
     isConfigured,
     mapRoleToUI,
     mapRoleToDB,
+    registerFamily,
     register,
     login,
-    verifyEmail,
-    resendVerification,
+    requestPasswordReset,
     logout,
     getMe,
     fetchMyWorkspace,

@@ -4,7 +4,7 @@ const crypto = require('crypto');
 const express = require('express');
 const { pool } = require('../db/pool');
 const { requireAuth, requireAdmin, requireCsrf } = require('../middleware/auth');
-const { normalizeEmail, isValidEmail, generateLicenseKey } = require('../utils/security');
+const { normalizeEmail, isValidEmail, generateLicenseKey, hashPassword, validatePasswordStrength } = require('../utils/security');
 const mailer = require('../services/mailer');
 
 const router = express.Router();
@@ -46,19 +46,15 @@ router.get('/users', async (req, res, next) => {
     const pattern = q ? `%${q}%` : null;
 
     const { rows } = await pool.query(
-      `SELECT u.id, u.email, u.display_name, u.account_role, u.is_active, u.created_at,
+      `SELECT u.id, u.username, u.email, u.display_name, u.account_role, u.must_change_password, u.is_active, u.created_at,
               l.id AS license_id, l.license_key, l.status AS license_status, l.license_type, l.expires_at,
               wm.workspace_id, wm.role AS workspace_role, w.family_name
        FROM users u
-       LEFT JOIN LATERAL (
-         SELECT id, license_key, status, license_type, expires_at
-         FROM licenses
-         WHERE owner_email = u.email OR spouse_email = u.email
-         ORDER BY created_at DESC LIMIT 1
-       ) l ON true
+       LEFT JOIN licenses l ON l.id = u.license_id
+         OR (u.license_id IS NULL AND u.email IS NOT NULL AND (l.owner_email = u.email OR l.spouse_email = u.email))
        LEFT JOIN workspace_members wm ON wm.user_id = u.id
        LEFT JOIN workspaces w ON w.id = wm.workspace_id
-       WHERE ($1::text IS NULL OR u.email ILIKE $1 OR u.display_name ILIKE $1)
+       WHERE ($1::text IS NULL OR COALESCE(u.username, '') ILIKE $1 OR COALESCE(u.email, '') ILIKE $1 OR u.display_name ILIKE $1)
        ORDER BY u.created_at DESC
        LIMIT 200`,
       [pattern]
@@ -79,12 +75,16 @@ router.get('/licenses', async (req, res, next) => {
     const statusFilter = ALLOWED_LICENSE_STATUSES.has(status) ? status : null;
 
     const { rows } = await pool.query(
-      `SELECT id, license_key, order_id, owner_email, spouse_email, license_type, status,
-              max_members, expires_at, activated_at, created_at, updated_at
-       FROM licenses
-       WHERE ($1::text IS NULL OR license_key ILIKE $1 OR owner_email ILIKE $1 OR COALESCE(spouse_email, '') ILIKE $1)
-         AND ($2::text IS NULL OR status = $2)
-       ORDER BY created_at DESC
+      `SELECT l.id, l.license_key, l.order_id, l.owner_email, l.spouse_email, l.license_type, l.status,
+              l.max_members, l.expires_at, l.activated_at, l.created_at, l.updated_at,
+              w.family_name,
+              (SELECT string_agg(COALESCE(u.username, u.email, u.display_name), ', ' ORDER BY wm.joined_at ASC)
+               FROM workspace_members wm JOIN users u ON u.id = wm.user_id WHERE wm.workspace_id = w.id) AS member_usernames
+       FROM licenses l
+       LEFT JOIN workspaces w ON w.license_id = l.id
+       WHERE ($1::text IS NULL OR l.license_key ILIKE $1 OR COALESCE(l.owner_email, '') ILIKE $1 OR COALESCE(l.spouse_email, '') ILIKE $1 OR COALESCE(w.family_name, '') ILIKE $1)
+         AND ($2::text IS NULL OR l.status = $2)
+       ORDER BY l.created_at DESC
        LIMIT 200`,
       [pattern, statusFilter]
     );
@@ -153,11 +153,14 @@ router.patch('/licenses/:id/status', requireCsrf, async (req, res, next) => {
       [req.user.id, JSON.stringify({ licenseId, licenseKey: rows[0].license_key, status: nextStatus }), req.ip || null]
     );
 
-    const mailRes = await mailer.sendLicenseNotification({
-      to: rows[0].owner_email,
-      status: nextStatus,
-      licenseKey: rows[0].license_key
-    });
+    let mailRes = { ok: true, skipped: true };
+    if (rows[0].owner_email) {
+      mailRes = await mailer.sendLicenseNotification({
+        to: rows[0].owner_email,
+        status: nextStatus,
+        licenseKey: rows[0].license_key
+      });
+    }
 
     return res.json({
       ok: true,
@@ -391,6 +394,80 @@ router.get('/families', async (req, res, next) => {
     return res.json({ ok: true, families: rows });
   } catch (err) {
     return next(err);
+  }
+});
+
+// 5. ADMIN PASSWORD RESET MANAGEMENT
+// GET /api/admin/password-reset-requests
+router.get('/password-reset-requests', async (_req, res, next) => {
+  try {
+    const { rows } = await pool.query(
+      `SELECT r.id, r.user_id, r.username, r.note, r.status, r.created_at, r.handled_at,
+              u.display_name, u.account_role
+       FROM password_reset_requests r
+       LEFT JOIN users u ON u.id = r.user_id
+       ORDER BY CASE r.status WHEN 'pending' THEN 1 ELSE 2 END, r.created_at DESC
+       LIMIT 100`
+    );
+    return res.json({ ok: true, requests: rows });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+// POST /api/admin/users/:id/reset-password (Sets temporary scrypt hash, revokes ALL sessions, logs audit without password)
+router.post('/users/:id/reset-password', requireCsrf, async (req, res, next) => {
+  const userId = String(req.params.id || '').trim();
+  const newPassword = String((req.body && req.body.newPassword) || '');
+
+  if (!UUID_RE.test(userId)) {
+    return res.status(400).json({ ok: false, error: 'Format ID pengguna tidak valid.' });
+  }
+  const pwCheck = validatePasswordStrength(newPassword);
+  if (!pwCheck.ok) {
+    return res.status(400).json({ ok: false, error: pwCheck.error });
+  }
+
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const newHash = await hashPassword(newPassword);
+    const upd = await client.query(
+      `UPDATE users
+       SET password_hash = $2, must_change_password = true, updated_at = NOW()
+       WHERE id = $1
+       RETURNING id, username, display_name`,
+      [userId, newHash]
+    );
+    if (upd.rows.length === 0) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ ok: false, error: 'Pengguna tidak ditemukan.' });
+    }
+    await client.query(
+      'UPDATE sessions SET revoked_at = NOW() WHERE user_id = $1 AND revoked_at IS NULL',
+      [userId]
+    );
+    await client.query(
+      `UPDATE password_reset_requests
+       SET status = 'completed', handled_by = $2, handled_at = NOW()
+       WHERE user_id = $1 AND status = 'pending'`,
+      [userId, req.user.id]
+    );
+    await client.query(
+      `INSERT INTO audit_logs (actor_user_id, action, metadata, ip_address)
+       VALUES ($1, 'admin.user.reset_password', $2::jsonb, $3)`,
+      [req.user.id, JSON.stringify({ targetUserId: userId, targetUsername: upd.rows[0].username }), req.ip || null]
+    );
+    await client.query('COMMIT');
+    return res.json({
+      ok: true,
+      message: `Password untuk akun "${upd.rows[0].username || upd.rows[0].display_name}" berhasil direset. Semua sesi lama telah dicabut.`
+    });
+  } catch (err) {
+    try { await client.query('ROLLBACK'); } catch (_) {}
+    return next(err);
+  } finally {
+    client.release();
   }
 });
 

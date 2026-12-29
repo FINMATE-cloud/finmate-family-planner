@@ -25,7 +25,7 @@ async function getWorkspaceForUser(userId, userEmail) {
   const row = memRes.rows[0];
 
   const membersRes = await pool.query(
-    `SELECT wm.user_id, wm.role, wm.display_name, wm.joined_at, u.email
+    `SELECT wm.user_id, wm.role, wm.display_name, wm.joined_at, u.username, u.email
      FROM workspace_members wm
      JOIN users u ON u.id = wm.user_id
      WHERE wm.workspace_id = $1
@@ -42,7 +42,7 @@ async function getWorkspaceForUser(userId, userEmail) {
     updatedAt: row.updated_at,
     myRole: row.role,
     myDisplayName: row.display_name,
-    isOwner: row.owner_email === userEmail,
+    isOwner: Boolean(!row.owner_email || row.owner_email === userEmail || row.role === 'husband'),
     spouseEmail: row.spouse_email || null,
     members: membersRes.rows
   };
@@ -82,7 +82,7 @@ router.post('/', requireAuth, requireActiveLicense, requireCsrf, async (req, res
   if (!VALID_ROLES.has(role)) {
     return res.status(400).json({ ok: false, error: 'Peran harus husband atau wife.' });
   }
-  if (req.license.owner_email !== req.user.email) {
+  if (req.license.owner_email && req.user.email && req.license.owner_email !== req.user.email) {
     return res.status(403).json({ ok: false, error: 'Hanya pemilik lisensi yang dapat membuat workspace keluarga.' });
   }
 

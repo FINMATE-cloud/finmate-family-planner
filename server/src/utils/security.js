@@ -71,6 +71,15 @@ function timingSafeEqualStr(a, b) {
   return crypto.timingSafeEqual(bufA, bufB);
 }
 
+function normalizeUsername(username) {
+  return String(username || '').trim().toLowerCase();
+}
+
+function isValidUsername(username) {
+  const clean = normalizeUsername(username);
+  return clean.length >= 3 && clean.length <= 32 && /^[a-z0-9._-]+$/.test(clean);
+}
+
 function normalizeEmail(email) {
   return String(email || '').trim().toLowerCase();
 }
@@ -98,6 +107,8 @@ module.exports = {
   generateCsrfToken,
   generateLicenseKey,
   timingSafeEqualStr,
+  normalizeUsername,
+  isValidUsername,
   normalizeEmail,
   isValidEmail,
   validatePasswordStrength

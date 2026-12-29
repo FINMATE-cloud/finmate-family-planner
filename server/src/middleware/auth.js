@@ -15,7 +15,7 @@ async function requireAuth(req, res, next) {
 
     const tokenHash = hashToken(rawToken);
     const { rows } = await pool.query(
-      `SELECT s.id AS session_id, u.id, u.email, u.display_name, u.account_role, u.email_verified_at, u.is_active
+      `SELECT s.id AS session_id, u.id, u.username, u.email, u.license_id, u.display_name, u.account_role, u.must_change_password, u.email_verified_at, u.is_active
        FROM sessions s
        JOIN users u ON u.id = s.user_id
        WHERE s.session_token_hash = $1
@@ -34,9 +34,12 @@ async function requireAuth(req, res, next) {
     req.csrfCookie = cookies[CSRF_COOKIE] || '';
     req.user = {
       id: row.id,
-      email: row.email,
+      username: row.username || null,
+      email: row.email || null,
+      licenseId: row.license_id || null,
       displayName: row.display_name,
       accountRole: row.account_role,
+      mustChangePassword: Boolean(row.must_change_password),
       emailVerifiedAt: row.email_verified_at
     };
 
@@ -63,16 +66,38 @@ function requireCsrf(req, res, next) {
   return next();
 }
 
-async function fetchUserLicense(email) {
-  const { rows } = await pool.query(
-    `SELECT id, license_key, owner_email, spouse_email, license_type, status, max_members, expires_at, activated_at, created_at
-     FROM licenses
-     WHERE owner_email = $1 OR spouse_email = $1
-     ORDER BY CASE status WHEN 'active' THEN 1 WHEN 'pending' THEN 2 WHEN 'suspended' THEN 3 ELSE 4 END, created_at DESC
-     LIMIT 1`,
-    [email]
-  );
-  return rows[0] || null;
+async function fetchUserLicense(emailOrOpts) {
+  let licenseId = null;
+  let email = null;
+  if (emailOrOpts && typeof emailOrOpts === 'object') {
+    licenseId = emailOrOpts.licenseId || null;
+    email = emailOrOpts.email || null;
+  } else {
+    email = emailOrOpts || null;
+  }
+
+  if (licenseId) {
+    const byId = await pool.query(
+      `SELECT id, license_key, owner_email, spouse_email, license_type, status, max_members, expires_at, activated_at, created_at
+       FROM licenses WHERE id = $1 LIMIT 1`,
+      [licenseId]
+    );
+    if (byId.rows.length > 0) return byId.rows[0];
+  }
+
+  if (email) {
+    const byEmail = await pool.query(
+      `SELECT id, license_key, owner_email, spouse_email, license_type, status, max_members, expires_at, activated_at, created_at
+       FROM licenses
+       WHERE owner_email = $1 OR spouse_email = $1
+       ORDER BY CASE status WHEN 'active' THEN 1 WHEN 'pending' THEN 2 WHEN 'suspended' THEN 3 ELSE 4 END, created_at DESC
+       LIMIT 1`,
+      [email]
+    );
+    return byEmail.rows[0] || null;
+  }
+
+  return null;
 }
 
 async function requireActiveLicense(req, res, next) {
@@ -80,7 +105,7 @@ async function requireActiveLicense(req, res, next) {
     if (!req.user) {
       return res.status(401).json({ ok: false, error: 'Silakan login terlebih dahulu.' });
     }
-    const license = await fetchUserLicense(req.user.email);
+    const license = await fetchUserLicense({ licenseId: req.user.licenseId, email: req.user.email });
     if (!license || license.status !== 'active') {
       const status = license ? license.status : 'none';
       return res.status(403).json({
