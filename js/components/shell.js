@@ -99,13 +99,16 @@
 
         <aside class="sidebar ${drawerOpen}" aria-label="Navigasi utama">
           <div class="sidebar-brand">
-            <div class="brand-mark">
-              ${Finmate.UI.renderLogo(42)}
-              <div>
-                <div class="brand-name">FINMATE</div>
-                <div class="brand-tagline">Family Goal Planner</div>
-                <div class="brand-tagline" style="color: var(--color-gold); font-weight: 600;">by @aleriska</div>
+            <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:8px;">
+              <div class="brand-mark" style="min-width:0;">
+                ${Finmate.UI.renderLogo(40)}
+                <div style="min-width:0;">
+                  <div class="brand-name">FINMATE</div>
+                  <div class="brand-tagline">Family Goal Planner</div>
+                  <div class="brand-tagline" style="color: var(--color-gold-dark); font-weight: 600;">by @aleriska</div>
+                </div>
               </div>
+              <button type="button" class="sidebar-close-btn" data-close-drawer aria-label="Tutup menu">✕</button>
             </div>
             <div style="margin-top: 10px;">${syncBadge}</div>
           </div>
@@ -119,6 +122,13 @@
           </nav>
 
           <div class="sidebar-footer">
+            <div class="theme-switcher" role="group" aria-label="Pilih tema tampilan">
+              ${['light', 'dark', 'warm'].map(function (t) {
+                const label = t === 'light' ? 'Light' : (t === 'dark' ? 'Dark' : 'Warm');
+                const active = (Finmate.UI.getTheme() === t) ? 'is-active' : '';
+                return `<button type="button" class="theme-btn ${active}" data-set-theme="${t}">${label}</button>`;
+              }).join('')}
+            </div>
             <div class="workspace-pill">
               <div class="workspace-avatar">${e(Finmate.Helpers.getInitials(familyName))}</div>
               <div class="workspace-meta">
@@ -194,6 +204,13 @@
       });
     });
 
+    rootEl.querySelectorAll('[data-set-theme]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        const theme = btn.getAttribute('data-set-theme');
+        Finmate.UI.setTheme(theme);
+      });
+    });
+
     rootEl.querySelectorAll('[data-open-conflict]').forEach(function (btn) {
       btn.addEventListener('click', openConflictModal);
     });
@@ -222,11 +239,14 @@
       });
     }
 
-    const backdrop = rootEl.querySelector('[data-close-drawer]');
-    if (backdrop) {
-      backdrop.addEventListener('click', function () {
+    rootEl.querySelectorAll('[data-close-drawer]').forEach(function (el) {
+      el.addEventListener('click', function () {
         Finmate.Store.toggleMobileDrawer(false);
       });
+    });
+
+    if (typeof document !== 'undefined' && document.body) {
+      document.body.style.overflow = Finmate.Store.state.mobileDrawerOpen ? 'hidden' : '';
     }
 
     const switchBtn = rootEl.querySelector('[data-switch-role]');

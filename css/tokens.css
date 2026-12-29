@@ -1,22 +1,51 @@
 /* ==========================================================================
-   FINMATE – Premium Family Finance Design System Tokens
+   FINMATE – Modern Minimalist Family Finance Design Tokens
+   Supports 3 Themes: Light (default), Dark, and Warm
    ========================================================================== */
 
-:root {
-  /* Core Brand Palette */
-  --color-bg: #F7F6F1;
-  --color-cream: #F7F6F1;
-  --color-beige: #EAE5D9;
-  --color-beige-soft: #F0EDE5;
-  --color-brown: #32392F;
-  --color-brown-dark: #252B22;
-  --color-brown-light: #5E6659;
+:root,
+[data-theme="light"] {
+  color-scheme: light;
 
-  /* Signature Accent Palette */
-  --color-olive-dark: #485342;
-  --color-olive-deep: #374032;
-  --color-olive: #68765F;
+  /* Surfaces */
+  --color-bg: #F5F6F2;
+  --color-cream: #F5F6F2;
+  --color-white: #FFFFFF;
+  --color-surface: #FFFFFF;
+  --color-surface-subtle: #EDF0EA;
+  --color-surface-hover: #E7EBE3;
+  --color-beige: #E2E5DF;
+  --color-beige-soft: #EDF0EA;
+
+  /* Sidebar – Theme-Synchronized (Light Mode) */
+  --color-sidebar: #EAEDE5;
+  --color-sidebar-active: #485B4B;
+  --color-sidebar-active-text: #FFFFFF;
+  --color-sidebar-hover: #DDE4D8;
+  --color-sidebar-text: #29332D;
+  --color-sidebar-muted: #58615B;
+  --color-sidebar-icon: #485B4B;
+  --color-sidebar-accent: #E8D7A9;
+  --color-sidebar-border: #DDE3D8;
+  --color-sidebar-input: #FFFFFF;
+
+  /* Text */
+  --color-charcoal: #29332D;
+  --color-brown: #29332D;
+  --color-brown-dark: #1B231E;
+  --color-brown-light: #4D5750;
+  --color-muted: #5A635D;
+
+  /* Borders */
+  --color-border: #E2E5DF;
+  --color-border-strong: #CCD1C8;
+
+  /* Primary Accent (Olive) & Secondary Accent (Soft Gold) */
+  --color-olive-dark: #485B4B;
+  --color-olive-deep: #344437;
+  --color-olive: #5F7563;
   --color-olive-soft: #E5EBDD;
+  --color-on-accent: #FFFFFF;
 
   --color-gold: #C2A46B;
   --color-gold-dark: #735728;
@@ -29,17 +58,11 @@
   --color-blue: #35566A;
   --color-blue-soft: #DCE8EF;
 
-  --color-green: #3B6344;
+  --color-green: #34583C;
   --color-green-soft: #E4F0E6;
 
-  --color-white: #FFFFFF;
-  --color-charcoal: #262824;
-  --color-muted: #52574F;
-  --color-border: rgba(72, 83, 66, 0.1);
-  --color-border-strong: rgba(72, 83, 66, 0.2);
-
-  /* Semantic Colors */
-  --color-success: #3B6344;
+  /* Semantic */
+  --color-success: #34583C;
   --color-success-bg: #E4F0E6;
   --color-warning: #7A581B;
   --color-warning-bg: #F7EFE0;
@@ -48,50 +71,202 @@
   --color-info: #35566A;
   --color-info-bg: #DCE8EF;
 
-  /* Typography */
-  --font-serif: 'Lora', Georgia, 'Times New Roman', serif;
-  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  /* Header Bar / Bottom Nav */
+  --color-chrome-bg: rgba(255, 255, 255, 0.94);
 
-  /* Responsive Type Scale (clamp) */
-  --text-xs: clamp(0.74rem, 0.72rem + 0.12vw, 0.79rem);
-  --text-sm: clamp(0.84rem, 0.81rem + 0.15vw, 0.9rem);
-  --text-base: clamp(0.92rem, 0.89rem + 0.15vw, 0.98rem);
-  --text-lg: clamp(1.05rem, 0.98rem + 0.35vw, 1.18rem);
-  --text-xl: clamp(1.2rem, 1.08rem + 0.6vw, 1.45rem);
-  --text-2xl: clamp(1.42rem, 1.2rem + 1.1vw, 1.88rem);
-  --text-3xl: clamp(1.75rem, 1.4rem + 1.6vw, 2.35rem);
+  /* Input */
+  --color-input-bg: #FFFFFF;
+  --color-placeholder: #7D857F;
+
+  /* Unified Typography System – Inter */
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-serif: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+
+  /* Responsive Type Scale */
+  --text-xs: clamp(0.74rem, 0.72rem + 0.08vw, 0.78rem);
+  --text-sm: clamp(0.84rem, 0.81rem + 0.12vw, 0.89rem);
+  --text-base: clamp(0.88rem, 0.86rem + 0.14vw, 0.95rem);
+  --text-lg: clamp(1rem, 0.96rem + 0.22vw, 1.12rem);
+  --text-xl: clamp(1.14rem, 1.05rem + 0.4vw, 1.35rem);
+  --text-2xl: clamp(1.28rem, 1.14rem + 0.72vw, 1.72rem);
+  --text-3xl: clamp(1.55rem, 1.3rem + 1.1vw, 2rem);
 
   /* Spacing */
   --space-1: 0.25rem;
   --space-2: 0.5rem;
   --space-3: 0.75rem;
   --space-4: 1rem;
-  --space-5: 1.25rem;
-  --space-6: 1.5rem;
-  --space-8: 2rem;
-  --space-10: 2.5rem;
-  --space-12: 3rem;
+  --space-5: 1.2rem;
+  --space-6: 1.45rem;
+  --space-8: 1.85rem;
+  --space-10: 2.25rem;
+  --space-12: 2.75rem;
 
-  /* Soft Modern Radii (14-20px) */
-  --radius-sm: 10px;
-  --radius-md: 14px;
-  --radius-lg: 18px;
-  --radius-xl: 20px;
+  /* Crisp Minimalist Radii */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 14px;
+  --radius-xl: 16px;
   --radius-full: 9999px;
 
-  /* Whisper-soft Fintech Shadows (Minimal Borders) */
-  --shadow-xs: 0 2px 8px rgba(45, 53, 41, 0.04);
-  --shadow-sm: 0 6px 20px rgba(45, 53, 41, 0.055);
-  --shadow-md: 0 14px 36px rgba(37, 43, 34, 0.08);
-  --shadow-lg: 0 24px 52px rgba(37, 43, 34, 0.14);
+  /* Subtle Shadows */
+  --shadow-xs: 0 1px 2px rgba(27, 35, 30, 0.04);
+  --shadow-sm: 0 4px 12px rgba(27, 35, 30, 0.05);
+  --shadow-md: 0 10px 24px rgba(27, 35, 30, 0.09);
+  --shadow-lg: 0 20px 44px rgba(27, 35, 30, 0.16);
 
   /* Layout Dimensions */
-  --sidebar-width: 272px;
-  --mobile-header-height: 62px;
-  --mobile-bottom-height: 68px;
-  --content-max-width: 1220px;
+  --sidebar-width: 256px;
+  --mobile-header-height: 60px;
+  --mobile-bottom-height: 66px;
+  --content-max-width: 1320px;
 
   /* Transitions */
-  --transition-fast: 150ms ease;
-  --transition-base: 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  --transition-fast: 140ms ease;
+  --transition-base: 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ==========================================================================
+   DARK MODE
+   ========================================================================== */
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --color-bg: #171D19;
+  --color-cream: #171D19;
+  --color-white: #222B25;
+  --color-surface: #222B25;
+  --color-surface-subtle: #1C241F;
+  --color-surface-hover: #2B362F;
+  --color-beige: #354239;
+  --color-beige-soft: #1C241F;
+
+  /* Sidebar – Theme-Synchronized (Dark Mode) */
+  --color-sidebar: #222B25;
+  --color-sidebar-active: #A7B69A;
+  --color-sidebar-active-text: #172019;
+  --color-sidebar-hover: #303B33;
+  --color-sidebar-text: #F1F2EB;
+  --color-sidebar-muted: #B5BDB4;
+  --color-sidebar-icon: #A7B69A;
+  --color-sidebar-accent: #263A31;
+  --color-sidebar-border: #354239;
+  --color-sidebar-input: #171D19;
+
+  --color-charcoal: #F1F2EB;
+  --color-brown: #F1F2EB;
+  --color-brown-dark: #FFFFFF;
+  --color-brown-light: #C6CEC5;
+  --color-muted: #B5BDB4;
+
+  --color-border: #354239;
+  --color-border-strong: #46574B;
+
+  --color-olive-dark: #A7B69A;
+  --color-olive-deep: #8FA180;
+  --color-olive: #A7B69A;
+  --color-olive-soft: rgba(167, 182, 154, 0.16);
+  --color-on-accent: #141A16;
+
+  --color-gold: #D4B982;
+  --color-gold-dark: #E2C894;
+  --color-gold-soft: rgba(212, 185, 130, 0.16);
+
+  --color-terracotta: #D99B84;
+  --color-terracotta-dark: #E6B29E;
+  --color-terracotta-soft: rgba(217, 155, 132, 0.16);
+
+  --color-blue: #96B7CB;
+  --color-blue-soft: rgba(150, 183, 203, 0.16);
+
+  --color-green: #96C49D;
+  --color-green-soft: rgba(150, 196, 157, 0.16);
+
+  --color-success: #96C49D;
+  --color-success-bg: rgba(150, 196, 157, 0.16);
+  --color-warning: #E2C894;
+  --color-warning-bg: rgba(226, 200, 148, 0.16);
+  --color-danger: #E59B92;
+  --color-danger-bg: rgba(229, 155, 146, 0.16);
+  --color-info: #96B7CB;
+  --color-info-bg: rgba(150, 183, 203, 0.16);
+
+  --color-chrome-bg: rgba(23, 29, 25, 0.94);
+  --color-input-bg: #1B231E;
+  --color-placeholder: #7D897E;
+
+  --shadow-xs: 0 1px 3px rgba(0, 0, 0, 0.25);
+  --shadow-sm: 0 4px 14px rgba(0, 0, 0, 0.32);
+  --shadow-md: 0 10px 26px rgba(0, 0, 0, 0.42);
+  --shadow-lg: 0 20px 44px rgba(0, 0, 0, 0.56);
+}
+
+/* ==========================================================================
+   WARM MODE
+   ========================================================================== */
+[data-theme="warm"] {
+  color-scheme: light;
+
+  --color-bg: #F2EDE3;
+  --color-cream: #F2EDE3;
+  --color-white: #FBF8F1;
+  --color-surface: #FBF8F1;
+  --color-surface-subtle: #EAE3D5;
+  --color-surface-hover: #E2DAC9;
+  --color-beige: #E5DCCB;
+  --color-beige-soft: #EAE3D5;
+
+  /* Sidebar – Theme-Synchronized (Warm Mode) */
+  --color-sidebar: #E9E0D1;
+  --color-sidebar-active: #756142;
+  --color-sidebar-active-text: #FFFFFF;
+  --color-sidebar-hover: #DED4C3;
+  --color-sidebar-text: #38342D;
+  --color-sidebar-muted: #61594C;
+  --color-sidebar-icon: #756142;
+  --color-sidebar-accent: #E8D7A9;
+  --color-sidebar-border: #DDD2BF;
+  --color-sidebar-input: #FBF8F1;
+
+  --color-charcoal: #38342D;
+  --color-brown: #38342D;
+  --color-brown-dark: #28241E;
+  --color-brown-light: #5C5447;
+  --color-muted: #696154;
+
+  --color-border: #E5DCCB;
+  --color-border-strong: #CFC4AE;
+
+  --color-olive-dark: #756142;
+  --color-olive-deep: #5E4D33;
+  --color-olive: #8A7655;
+  --color-olive-soft: #EAE1D1;
+  --color-on-accent: #FFFFFF;
+
+  --color-gold: #B8985C;
+  --color-gold-dark: #6B5227;
+  --color-gold-soft: #EFE6D3;
+
+  --color-terracotta: #B9775F;
+  --color-terracotta-dark: #844631;
+  --color-terracotta-soft: #F1E1DA;
+
+  --color-blue: #3F5B69;
+  --color-blue-soft: #DFE6E8;
+
+  --color-green: #456148;
+  --color-green-soft: #E1E7DF;
+
+  --color-success: #456148;
+  --color-success-bg: #E1E7DF;
+  --color-warning: #785923;
+  --color-warning-bg: #EFE6D3;
+  --color-danger: #924034;
+  --color-danger-bg: #F3E0DC;
+  --color-info: #3F5B69;
+  --color-info-bg: #DFE6E8;
+
+  --color-chrome-bg: rgba(251, 248, 241, 0.94);
+  --color-input-bg: #FFFFFF;
+  --color-placeholder: #8C8272;
 }

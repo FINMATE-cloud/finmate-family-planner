@@ -26,6 +26,36 @@
       )}
 
       <div class="stack-col">
+        <!-- Tema Tampilan (Light / Dark / Warm) -->
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">Tema Tampilan</h3>
+              <p class="card-subtitle">Pilih nuansa warna yang paling nyaman untuk mata Anda. Tidak mengubah data keluarga.</p>
+            </div>
+          </div>
+          <div class="theme-preview-grid" role="group" aria-label="Pilihan tema FINMATE">
+            ${[
+              { id: 'light', name: 'Light Mode', desc: 'Bersih, segar, dan tenang', swatches: ['#F5F6F2', '#FFFFFF', '#EAEDE5', '#485B4B'] },
+              { id: 'dark', name: 'Dark Mode', desc: 'Nyaman untuk malam hari', swatches: ['#171D19', '#222B25', '#303B33', '#A7B69A'] },
+              { id: 'warm', name: 'Warm Mode', desc: 'Hangat dan editorial', swatches: ['#F2EDE3', '#FBF8F1', '#E9E0D1', '#756142'] }
+            ].map(function (t) {
+              const active = Finmate.UI.getTheme() === t.id ? 'is-active' : '';
+              return `
+                <button type="button" class="theme-preview-card ${active}" data-set-theme="${t.id}">
+                  <div class="theme-swatch-row">
+                    ${t.swatches.map(function (c) { return `<span style="background:${c};"></span>`; }).join('')}
+                  </div>
+                  <div>
+                    <div class="text-sm fw-700 text-brown">${t.name}</div>
+                    <div class="text-xs text-muted">${t.desc}</div>
+                  </div>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        </section>
+
         <!-- Workspace & Account Summary -->
         <section class="card">
           <div class="card-header">
@@ -34,7 +64,7 @@
               <p class="card-subtitle">Status sesi aktif dan akses keluarga.</p>
             </div>
             <span class="badge ${isCloud ? 'badge-success' : 'badge-olive'}">
-              ${isCloud ? 'Cloud Workspace (RLS)' : (session.isDemo ? 'Mode Demo' : 'Mode Lokal')}
+              ${isCloud ? (Finmate.Store.isApiSession() ? 'FINMATE Cloud Workspace' : 'Cloud Workspace (RLS)') : (session.isDemo ? 'Mode Demo' : 'Mode Lokal')}
             </span>
           </div>
 

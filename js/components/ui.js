@@ -66,7 +66,68 @@
     return `<svg class="nav-icon" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
   }
 
-  function renderPageHeader(title, subtitle, actionsHtml) {
+  const THEME_KEY = 'finmate_theme_v1';
+  const ROUTE_HEADER_IMAGES = {
+    'family-identity': 'assets/cover-finmate.jpg',
+    'vision-board': 'assets/vision-vehicle.jpg',
+    'family-goals': 'assets/header-goals.jpg',
+    'financial-planner': 'assets/vision-freedom.jpg',
+    'house-vehicle': 'assets/visual-home-asset.jpg',
+    'education-fund': 'assets/visual-education.jpg',
+    'worship-travel': 'assets/visual-worship-travel.jpg',
+    'action-plan': 'assets/header-action-plan.jpg',
+    'family-evaluation': 'assets/vision-health.jpg',
+    'export-center': 'assets/header-goals.jpg',
+    'quick-planning': 'assets/header-action-plan.jpg',
+    'settings': 'assets/header-settings.jpg'
+  };
+
+  function getTheme() {
+    try {
+      const saved = global.localStorage && global.localStorage.getItem(THEME_KEY);
+      if (saved === 'dark' || saved === 'warm' || saved === 'light') return saved;
+    } catch (_) {}
+    return 'light';
+  }
+
+  function setTheme(theme) {
+    const valid = theme === 'dark' || theme === 'warm' ? theme : 'light';
+    try {
+      if (global.document && global.document.documentElement) {
+        global.document.documentElement.setAttribute('data-theme', valid);
+      }
+      if (global.localStorage) {
+        global.localStorage.setItem(THEME_KEY, valid);
+      }
+    } catch (_) {}
+    // Keep active state synced across sidebar & settings cards
+    if (global.document) {
+      global.document.querySelectorAll('[data-set-theme]').forEach(function (btn) {
+        btn.classList.toggle('is-active', btn.getAttribute('data-set-theme') === valid);
+      });
+    }
+    return valid;
+  }
+
+  function renderPageHeader(title, subtitle, actionsHtml, imageUrl) {
+    let mediaUrl = imageUrl;
+    if (mediaUrl === undefined && Finmate.Store && Finmate.Store.state) {
+      mediaUrl = ROUTE_HEADER_IMAGES[Finmate.Store.state.currentRoute] || '';
+    }
+    if (mediaUrl) {
+      return `
+        <div class="page-header-visual">
+          <div class="page-header-body">
+            <h1 class="page-title">${e(title)}</h1>
+            ${subtitle ? `<p class="page-subtitle">${e(subtitle)}</p>` : ''}
+            ${actionsHtml ? `<div class="page-actions">${actionsHtml}</div>` : ''}
+          </div>
+          <div class="page-header-media" aria-hidden="true">
+            <img src="${e(mediaUrl)}" alt="" loading="lazy" />
+          </div>
+        </div>
+      `;
+    }
     return `
       <div class="page-header">
         <div>
@@ -113,7 +174,7 @@
         <circle cx="42" cy="42" r="${r}" fill="none" stroke="url(#ringGrad)" stroke-width="7" stroke-linecap="round"
           stroke-dasharray="${circ.toFixed(1)}" stroke-dashoffset="${offset.toFixed(1)}"
           transform="rotate(-90 42 42)" style="transition: stroke-dashoffset 450ms ease;"/>
-        <text x="42" y="46" text-anchor="middle" font-family="Lora, Georgia, serif" font-size="16" font-weight="700" fill="${textColor}">${clamped}%</text>
+        <text x="42" y="47" text-anchor="middle" font-family="Inter, -apple-system, sans-serif" font-size="16" font-weight="700" fill="${textColor}">${clamped}%</text>
       </svg>
     `;
   }
@@ -204,6 +265,8 @@
   }
 
   Finmate.UI = {
+    getTheme,
+    setTheme,
     renderLogo,
     icon,
     renderPageHeader,
