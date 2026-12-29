@@ -19,47 +19,47 @@
   --color-olive-soft: #E5EBDD;
 
   --color-gold: #C2A46B;
-  --color-gold-dark: #9D7F47;
+  --color-gold-dark: #735728;
   --color-gold-soft: #F5EFE0;
 
   --color-terracotta: #C98268;
-  --color-terracotta-dark: #A66249;
+  --color-terracotta-dark: #8E4B35;
   --color-terracotta-soft: #F7EAE4;
 
-  --color-blue: #527387;
+  --color-blue: #35566A;
   --color-blue-soft: #DCE8EF;
 
-  --color-green: #4D7A57;
+  --color-green: #3B6344;
   --color-green-soft: #E4F0E6;
 
   --color-white: #FFFFFF;
   --color-charcoal: #262824;
-  --color-muted: #6C7068;
-  --color-border: rgba(72, 83, 66, 0.08);
-  --color-border-strong: rgba(72, 83, 66, 0.16);
+  --color-muted: #52574F;
+  --color-border: rgba(72, 83, 66, 0.1);
+  --color-border-strong: rgba(72, 83, 66, 0.2);
 
   /* Semantic Colors */
-  --color-success: #4D7A57;
+  --color-success: #3B6344;
   --color-success-bg: #E4F0E6;
-  --color-warning: #A67E39;
+  --color-warning: #7A581B;
   --color-warning-bg: #F7EFE0;
-  --color-danger: #B35648;
+  --color-danger: #993E32;
   --color-danger-bg: #F9EAE7;
-  --color-info: #4D6E82;
+  --color-info: #35566A;
   --color-info-bg: #DCE8EF;
 
   /* Typography */
   --font-serif: 'Lora', Georgia, 'Times New Roman', serif;
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 
-  /* Type Scale */
-  --text-xs: 0.77rem;
-  --text-sm: 0.885rem;
-  --text-base: 0.96rem;
-  --text-lg: 1.15rem;
-  --text-xl: 1.42rem;
-  --text-2xl: 1.85rem;
-  --text-3xl: 2.35rem;
+  /* Responsive Type Scale (clamp) */
+  --text-xs: clamp(0.74rem, 0.72rem + 0.12vw, 0.79rem);
+  --text-sm: clamp(0.84rem, 0.81rem + 0.15vw, 0.9rem);
+  --text-base: clamp(0.92rem, 0.89rem + 0.15vw, 0.98rem);
+  --text-lg: clamp(1.05rem, 0.98rem + 0.35vw, 1.18rem);
+  --text-xl: clamp(1.2rem, 1.08rem + 0.6vw, 1.45rem);
+  --text-2xl: clamp(1.42rem, 1.2rem + 1.1vw, 1.88rem);
+  --text-3xl: clamp(1.75rem, 1.4rem + 1.6vw, 2.35rem);
 
   /* Spacing */
   --space-1: 0.25rem;

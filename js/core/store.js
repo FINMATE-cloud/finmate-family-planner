@@ -57,7 +57,8 @@
       if (ws) {
         state.session = Object.assign({ mode: 'local' }, session);
         state.workspace = ws;
-        state.syncState = state.session.mode === 'cloud'
+        const isCloudMode = state.session.mode === 'cloud' || state.session.mode === 'api';
+        state.syncState = isCloudMode
           ? (typeof navigator !== 'undefined' && navigator.onLine === false ? 'offline' : 'online')
           : 'local';
         return true;
@@ -81,7 +82,13 @@
         return false;
       }
       const res = await Finmate.Api.fetchMyWorkspace();
-      if (!res.ok) return false;
+      if (!res.ok) {
+        if (isApiSession()) {
+          state.syncState = res.offline ? 'offline' : (res.status === 401 ? 'local' : 'error');
+          notify();
+        }
+        return false;
+      }
       if (res.licenseInactive || !res.hasWorkspace) {
         state.cloudUser = res.user;
         state.cloudLicense = res.license || null;
@@ -345,7 +352,10 @@
   function setAuth(session, workspace) {
     state.session = Object.assign({ mode: 'local' }, session);
     state.workspace = workspace;
-    state.syncState = state.session.mode === 'cloud' ? 'online' : 'local';
+    const isCloudMode = state.session.mode === 'cloud' || state.session.mode === 'api';
+    state.syncState = isCloudMode
+      ? (typeof navigator !== 'undefined' && navigator.onLine === false ? 'offline' : 'online')
+      : 'local';
     notify();
   }
 

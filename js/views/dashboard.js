@@ -131,7 +131,7 @@
             <div class="hero-savings-num" style="margin-top: 4px;">
               ${e(Calc.formatIDR(summary.totalSavings))}
             </div>
-            <div class="text-xs" style="margin-top: 4px; color: rgba(247,246,241,0.8);">
+            <div class="text-xs" style="margin-top: 4px; color: #F0ECE1;">
               Sisa target: <strong style="color:#FFFFFF;">${e(Calc.formatIDR(summary.savingsRemaining))}</strong>
             </div>
           </div>
@@ -272,7 +272,7 @@
                 const pct = Calc.calcProgress(r.cur, r.tar);
                 return `
                   <button type="button" class="module-bar-row" data-nav="${r.route}">
-                    <div style="display:flex; justify-content: space-between; align-items: center; gap: 8px;">
+                    <div style="display:flex; justify-content: space-between; align-items: center; gap: 6px 10px; flex-wrap: wrap;">
                       <span class="text-sm fw-600 text-brown">${e(r.label)}</span>
                       <span class="text-xs text-muted">${e(Calc.formatIDR(r.cur))} / <strong>${e(Calc.formatIDR(r.tar))}</strong> (${pct}%)</span>
                     </div>
@@ -302,8 +302,8 @@
                         return `
                           <div class="timeline-item">
                             <span class="timeline-node ${nodeCls}"></span>
-                            <div style="display:flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap;">
-                              <div>
+                            <div style="display:flex; justify-content: space-between; align-items: flex-start; gap: 8px 10px; flex-wrap: wrap;">
+                              <div style="flex: 1 1 160px; min-width: 0;">
                                 <div class="list-row-title">${e(d.title)}</div>
                                 <div class="list-row-sub">${e(d.category)} · Tenggat ${e(Finmate.Helpers.formatDateID(d.deadline))}</div>
                               </div>

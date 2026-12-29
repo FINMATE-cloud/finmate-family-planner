@@ -153,31 +153,35 @@
             : ''
         }
 
-        <!-- Supabase Cloud Configuration -->
-        <section class="card">
-          <div class="card-header">
-            <div>
-              <h3 class="card-title">Konfigurasi Cloud Database (Supabase)</h3>
-              <p class="card-subtitle">Gunakan Project URL dan Anon/Publishable Key (RLS aktif). Jangan pernah gunakan service_role key.</p>
-            </div>
-          </div>
-          <form id="settings-sb-form" class="list-stack" novalidate>
-            <div class="form-grid">
-              <div class="form-group">
-                <label class="form-label" for="set-sb-url">Supabase URL</label>
-                <input class="form-control" id="set-sb-url" name="url" type="url" value="${e(cfg.url)}" placeholder="https://xxxx.supabase.co" />
-              </div>
-              <div class="form-group">
-                <label class="form-label" for="set-sb-key">Anon / Publishable Key</label>
-                <input class="form-control" id="set-sb-key" name="anonKey" type="text" value="${e(cfg.anonKey)}" placeholder="eyJ..." />
-              </div>
-            </div>
-            <div style="display:flex; gap: 8px; flex-wrap: wrap;">
-              <button type="submit" class="btn btn-secondary btn-sm">Simpan Konfigurasi Cloud</button>
-              ${cfg.url ? '<button type="button" class="btn btn-ghost btn-sm text-danger" id="btn-clear-sb">Putuskan Config</button>' : ''}
-            </div>
-          </form>
-        </section>
+        <!-- Legacy Supabase Cloud Configuration (tidak dipakai pada mode FINMATE Cloud API) -->
+        ${
+          Finmate.Store.isApiSession()
+            ? ''
+            : `<section class="card">
+                <div class="card-header">
+                  <div>
+                    <h3 class="card-title">Konfigurasi Cloud Lama (Supabase – Legacy)</h3>
+                    <p class="card-subtitle">FINMATE saat ini menggunakan backend Express + Neon. Konfigurasi ini hanya cadangan kompatibilitas lama (RLS aktif).</p>
+                  </div>
+                </div>
+                <form id="settings-sb-form" class="list-stack" novalidate>
+                  <div class="form-grid">
+                    <div class="form-group">
+                      <label class="form-label" for="set-sb-url">Supabase URL</label>
+                      <input class="form-control" id="set-sb-url" name="url" type="url" value="${e(cfg.url)}" placeholder="https://xxxx.supabase.co" />
+                    </div>
+                    <div class="form-group">
+                      <label class="form-label" for="set-sb-key">Anon / Publishable Key</label>
+                      <input class="form-control" id="set-sb-key" name="anonKey" type="text" value="${e(cfg.anonKey)}" placeholder="eyJ..." />
+                    </div>
+                  </div>
+                  <div style="display:flex; gap: 8px; flex-wrap: wrap;">
+                    <button type="submit" class="btn btn-secondary btn-sm">Simpan Konfigurasi Cloud</button>
+                    ${cfg.url ? '<button type="button" class="btn btn-ghost btn-sm text-danger" id="btn-clear-sb">Putuskan Config</button>' : ''}
+                  </div>
+                </form>
+              </section>`
+        }
 
         <!-- Data Backup & Restore -->
         <section class="card">
